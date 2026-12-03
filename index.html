@@ -3,807 +3,1261 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🕹️ РЕТРО КЛИКЕР · ЭКОНОМИКА</title>
+<title>⛏️ КАМЕНЬ-КЛИКЕР v2.2 [RETRO]</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --green: #33ff66;
+    --green-dark: #1a9933;
+    --amber: #ffb000;
+    --cyan: #00e5ff;
+    --red: #ff3344;
+    --purple: #b366ff;
+    --bg: #0a0f0a;
+    --panel: #0d1a0d;
+    --border: #33ff66;
+  }
 
-    html, body { height: 100%; }
+  html, body { min-height: 100%; overflow-x: hidden; }
 
-    body {
-        background: #0a0f0a;
-        font-family: 'VT323', monospace;
-        color: #b3ffb3;
-        overflow-x: hidden;
-        background-image: repeating-linear-gradient(0deg,
-            rgba(0,255,0,0.03) 0px, rgba(0,255,0,0.03) 2px,
-            transparent 2px, transparent 6px);
-        position: relative;
-        padding: 16px;
-    }
+  body {
+    font-family: 'Press Start 2P', 'Courier New', monospace;
+    background: var(--bg);
+    color: var(--green);
+    padding: 12px;
+    user-select: none;
+    image-rendering: pixelated;
+    -webkit-font-smoothing: none;
+    font-size: 10px;
+    line-height: 1.8;
+    position: relative;
+    cursor: crosshair;
+    transition: background 0.5s;
+  }
 
-    /* ===== ФОН С ДРОНАМИ ===== */
-    #droneLayer {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 0;
-        overflow: hidden;
-    }
-    .drone {
-        position: absolute;
-        font-size: 2rem;
-        opacity: 0.35;
-        filter: drop-shadow(0 0 8px #22ff22);
-        animation: droneMove linear infinite;
-        will-change: transform;
-        user-select: none;
-    }
-    .drone .beam {
-        position: absolute;
-        left: 50%;
-        top: 100%;
-        width: 0;
-        height: 0;
-        border-left: 10px solid transparent;
-        border-right: 10px solid transparent;
-        border-top: 34px solid rgba(80, 255, 80, 0.12);
-        transform: translateX(-50%);
-        filter: blur(1px);
-    }
-    @keyframes droneMove {
-        0%   { transform: translate(0, 0) rotate(0deg); }
-        25%  { transform: translate(30px, -14px) rotate(3deg); }
-        50%  { transform: translate(60px, 0) rotate(0deg); }
-        75%  { transform: translate(30px, 14px) rotate(-3deg); }
-        100% { transform: translate(0, 0) rotate(0deg); }
-    }
+  body.loc-cave { background: #0d0a14; }
+  body.loc-volcano { background: #1a0a0a; }
+  body.loc-ice { background: #0a141a; }
+  body.loc-astral { background: #140a1a; }
 
-    /* ===== ОСНОВНОЙ КОНТЕЙНЕР ===== */
-    .wrap {
-        position: relative;
-        z-index: 1;
-        max-width: 1180px;
-        margin: 0 auto;
-        display: grid;
-        grid-template-columns: 1fr 420px;
-        gap: 18px;
-    }
-    @media (max-width: 900px) {
-        .wrap { grid-template-columns: 1fr; }
-    }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0.25) 0px,
+      rgba(0,0,0,0.25) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 9998;
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.7) 100%);
+    pointer-events: none;
+    z-index: 9999;
+    animation: flicker 4s infinite;
+  }
+  @keyframes flicker { 0%,100%{opacity:1;} 50%{opacity:0.92;} 51%{opacity:1;} }
 
-    .panel {
-        background: rgba(20, 32, 20, 0.94);
-        border: 4px solid #7f9f7f;
-        border-radius: 12px;
-        box-shadow: 0 0 0 4px #0a0f0a, 0 0 0 8px #3a4a3a,
-                    inset 0 0 20px #000, 0 0 30px #00ff0033;
-        padding: 22px;
-        backdrop-filter: blur(2px);
-    }
+  body.shake { animation: shake 0.2s; }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0); }
+    25% { transform: translate(-3px, 2px); }
+    50% { transform: translate(3px, -2px); }
+    75% { transform: translate(-2px, -2px); }
+  }
 
-    h1 {
-        font-size: 2.2rem;
-        text-align: center;
-        letter-spacing: 5px;
-        color: #b3ffb3;
-        text-shadow: 3px 3px 0 #0a2a0a, 0 0 12px #00ff80;
-        font-weight: 400;
-        margin-bottom: 16px;
-    }
+  h1 {
+    text-align: center;
+    font-size: 18px;
+    color: var(--amber);
+    text-shadow: 0 0 6px var(--amber), 3px 3px 0 #5a3d00;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+    animation: titleGlow 2s infinite;
+  }
+  @keyframes titleGlow {
+    0%,100% { text-shadow: 0 0 6px var(--amber), 3px 3px 0 #5a3d00; }
+    50% { text-shadow: 0 0 14px var(--amber), 0 0 22px var(--amber), 3px 3px 0 #5a3d00; }
+  }
 
-    /* ===== ЛЕВАЯ: КЛИК ===== */
-    .counter {
-        background: #0f1a0f;
-        border: 3px solid #557755;
-        border-radius: 12px;
-        padding: 14px;
-        margin-bottom: 16px;
-        text-align: center;
-        box-shadow: inset 0 0 16px #000;
-    }
-    .counter-label { font-size: 1.4rem; color: #7fbf7f; letter-spacing: 4px; }
-    .counter-value {
-        font-size: 4.2rem; line-height: 1;
-        color: #d0ffb0;
-        text-shadow: 0 0 16px #44ff44, 3px 3px 0 #114411;
-        word-break: break-all;
-    }
-    .per-click { font-size: 1.5rem; color: #9fdf9f; letter-spacing: 2px; margin-top: 4px; }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    max-width: 1400px;
+    margin: 0 auto 10px;
+    font-size: 9px;
+  }
+  .topbar .chip {
+    background: #000;
+    border: 2px solid var(--green-dark);
+    padding: 4px 8px;
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .topbar .chip b { color: var(--amber); }
 
-    .click-btn {
-        width: 100%;
-        font-family: 'VT323', monospace;
-        background: #2e4a2e;
-        border: 4px solid #9fbf9f;
-        color: #d0ffd0;
-        font-size: 2.5rem;
-        padding: 24px;
-        border-radius: 20px;
-        letter-spacing: 4px;
-        text-transform: uppercase;
-        cursor: pointer;
-        box-shadow: 0 8px 0 #0a1f0a, 0 12px 18px #00000080, inset 0 -4px 0 #1a2e1a;
-        transition: all 0.06s linear;
-        text-shadow: 2px 2px 0 #0a1f0a;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
-        margin-bottom: 14px;
-    }
-    .click-btn:active {
-        transform: translateY(6px);
-        box-shadow: 0 2px 0 #0a1f0a, 0 6px 12px #00000080, inset 0 -2px 0 #1a2e1a;
-    }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
 
-    .stats {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        font-size: 1.4rem;
-    }
-    .stat-box {
-        background: #0f1a0f;
-        border: 2px solid #3f5f3f;
-        border-radius: 8px;
-        padding: 8px;
-        text-align: center;
-        box-shadow: inset 0 0 10px #000;
-    }
-    .stat-box .lbl { color: #6d9f6d; font-size: 1.1rem; letter-spacing: 1px; }
-    .stat-box .val { color: #d0ffb0; font-size: 1.7rem; text-shadow: 0 0 8px #33ff33; }
+  .panel {
+    background: var(--panel);
+    border: 3px solid var(--border);
+    padding: 10px;
+    box-shadow: inset 0 0 20px rgba(51,255,102,0.08), 0 0 8px rgba(51,255,102,0.4);
+    position: relative;
+    z-index: 1;
+  }
 
-    /* ===== ПРАВАЯ: МАГАЗИН ===== */
-    .tabs {
-        display: flex;
-        gap: 6px;
-        margin-bottom: 12px;
-    }
-    .tab {
-        flex: 1;
-        font-family: 'VT323', monospace;
-        background: #1a261a;
-        border: 2px solid #4f6f4f;
-        color: #9fcf9f;
-        font-size: 1.4rem;
-        padding: 8px 4px;
-        border-radius: 8px 8px 0 0;
-        cursor: pointer;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        transition: all 0.1s;
-    }
-    .tab.active {
-        background: #2e4a2e;
-        color: #e0ffe0;
-        border-color: #a0cfa0;
-        box-shadow: inset 0 0 10px #0f1a0f;
-    }
+  .panel h2 {
+    font-size: 10px;
+    color: var(--cyan);
+    margin: 12px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 2px dashed var(--green-dark);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 0 4px var(--cyan);
+  }
+  .panel h2:first-child { margin-top: 0; }
 
-    .shop-list { max-height: 520px; overflow-y: auto; padding-right: 4px; }
-    .shop-list::-webkit-scrollbar { width: 8px; }
-    .shop-list::-webkit-scrollbar-track { background: #0f1a0f; }
-    .shop-list::-webkit-scrollbar-thumb { background: #4f6f4f; border-radius: 4px; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    font-size: 8px;
+    border-bottom: 1px dotted rgba(51,255,102,0.25);
+  }
+  .stat-row b { color: var(--amber); }
 
-    .shop-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        background: #0f1a0f;
-        border: 3px solid #4f6f4f;
-        border-radius: 10px;
-        padding: 9px 11px;
-        margin-bottom: 9px;
-        box-shadow: inset 0 0 10px #000;
-    }
-    .shop-icon {
-        font-size: 2rem;
-        width: 40px;
-        text-align: center;
-        filter: drop-shadow(0 0 6px #22aa22);
-    }
-    .shop-info { flex: 1; min-width: 0; }
-    .shop-name {
-        font-size: 1.4rem; color: #d0ffd0; letter-spacing: 1px;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .shop-desc { font-size: 1.15rem; color: #7faf7f; letter-spacing: 1px; }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .tab {
+    flex: 1;
+    min-width: 55px;
+    background: #000;
+    border: 2px solid var(--green-dark);
+    color: var(--green);
+    font-family: inherit;
+    font-size: 7px;
+    padding: 6px 2px;
+    cursor: pointer;
+    text-transform: uppercase;
+    position: relative;
+    z-index: 2;
+  }
+  .tab.active {
+    background: var(--green-dark);
+    color: #000;
+    box-shadow: 0 0 8px var(--green);
+  }
 
-    .buy-btn {
-        font-family: 'VT323', monospace;
-        background: #2e412e;
-        border: 2px solid #a0bfa0;
-        color: #e0ffe0;
-        font-size: 1.3rem;
-        padding: 6px 10px;
-        border-radius: 30px;
-        cursor: pointer;
-        letter-spacing: 1px;
-        box-shadow: 0 4px 0 #0e1a0e, inset 0 -2px 0 #1a2e1a;
-        transition: all 0.06s linear;
-        white-space: nowrap;
-        -webkit-tap-highlight-color: transparent;
-    }
-    .buy-btn:active {
-        transform: translateY(3px);
-        box-shadow: 0 1px 0 #0e1a0e;
-    }
-    .buy-btn:disabled {
-        opacity: 0.4;
-        pointer-events: none;
-        transform: translateY(2px);
-        box-shadow: 0 2px 0 #0e1a0e;
-        filter: grayscale(0.6);
-    }
-    .buy-btn .price { color: #ffe066; text-shadow: 0 0 6px #ffaa00; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
 
-    /* акции: отдельная панель */
-    .stock-panel {
-        background: #0a120a;
-        border: 3px solid #4f6f4f;
-        border-radius: 10px;
-        padding: 12px;
-        margin-bottom: 10px;
-        box-shadow: inset 0 0 14px #000;
-    }
-    .stock-name { font-size: 1.5rem; color: #d0ffd0; letter-spacing: 2px; }
-    .stock-price { font-size: 1.8rem; color: #ffe066; text-shadow: 0 0 10px #ffaa00; }
-    .stock-trend.up { color: #66ff66; text-shadow: 0 0 8px #22ff22; }
-    .stock-trend.down { color: #ff6666; text-shadow: 0 0 8px #ff2222; }
-    .stock-owned { font-size: 1.2rem; color: #7faf7f; letter-spacing: 1px; }
-    .stock-actions { display: flex; gap: 6px; margin-top: 8px; }
-    .stock-actions .buy-btn { flex: 1; font-size: 1.2rem; }
+  .rock-zone { text-align: center; position: relative; }
 
-    .reset-btn {
-        width: 100%;
-        margin-top: 12px;
-        font-family: 'VT323', monospace;
-        background: #3a1e1e;
-        border: 3px solid #bf7f7f;
-        color: #ffd0d0;
-        font-size: 1.4rem;
-        padding: 9px;
-        border-radius: 40px;
-        letter-spacing: 3px;
-        text-transform: uppercase;
-        cursor: pointer;
-        box-shadow: 0 5px 0 #1a0e0e;
-        transition: all 0.06s linear;
-        -webkit-tap-highlight-color: transparent;
-    }
-    .reset-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1a0e0e; }
+  #rock {
+    font-size: 100px;
+    cursor: pointer;
+    display: inline-block;
+    transition: transform 0.05s;
+    line-height: 1;
+    margin: 10px 0;
+    filter: drop-shadow(0 0 12px rgba(51,255,102,0.6));
+    animation: rockIdle 3s ease-in-out infinite;
+    image-rendering: pixelated;
+    position: relative;
+    z-index: 5;
+  }
+  @keyframes rockIdle {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  #rock:active {
+    transform: scale(0.9);
+    filter: drop-shadow(0 0 20px var(--amber)) brightness(1.5);
+  }
 
-    .note {
-        text-align: center;
-        color: #6d8f6d;
-        font-size: 1.15rem;
-        letter-spacing: 2px;
-        margin-top: 14px;
-        text-transform: uppercase;
-    }
+  .hp-bar-wrap {
+    width: 100%; height: 20px;
+    background: #000;
+    border: 2px solid var(--green-dark);
+    margin-top: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+  .hp-bar {
+    height: 100%; width: 100%;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--green) 0px, var(--green) 8px,
+      var(--green-dark) 8px, var(--green-dark) 10px
+    );
+    transition: width 0.12s linear;
+    box-shadow: 0 0 8px var(--green);
+  }
+  .hp-bar.low { background: repeating-linear-gradient(90deg, var(--red) 0 8px, #661111 8px 10px); animation: blink 0.4s infinite; }
 
-    /* всплывающий текст */
-    .float-plus {
-        position: fixed;
-        pointer-events: none;
-        font-family: 'VT323', monospace;
-        font-size: 1.9rem;
-        color: #ffe066;
-        text-shadow: 0 0 10px #ffaa00, 2px 2px 0 #442200;
-        animation: floatUp 0.8s ease-out forwards;
-        z-index: 999;
-    }
-    @keyframes floatUp {
-        0%   { opacity: 1; transform: translateY(0) scale(1); }
-        100% { opacity: 0; transform: translateY(-70px) scale(1.4); }
-    }
+  .combo-bar {
+    margin-top: 8px;
+    font-size: 8px;
+    color: var(--amber);
+    min-height: 14px;
+    text-shadow: 0 0 6px var(--amber);
+  }
+  .combo-bar.active { animation: blink 0.3s infinite; }
+
+  .rage-bar-wrap {
+    width: 100%; height: 12px;
+    background: #000;
+    border: 2px solid #661111;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .rage-bar {
+    height: 100%; width: 0%;
+    background: repeating-linear-gradient(90deg, var(--red) 0 6px, #661111 6px 8px);
+    transition: width 0.1s;
+  }
+  .rage-btn {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px;
+    background: #000;
+    border: 2px solid var(--red);
+    color: var(--red);
+    font-family: inherit;
+    font-size: 9px;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-weight: bold;
+  }
+  .rage-btn:not(:disabled) { animation: blink 0.5s infinite; }
+  .rage-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .floating {
+    position: absolute;
+    pointer-events: none;
+    font-weight: bold;
+    color: var(--amber);
+    font-size: 12px;
+    text-shadow: 2px 2px 0 #000, 0 0 6px var(--amber);
+    animation: floatUp 0.7s steps(7) forwards;
+    font-family: 'Press Start 2P', monospace;
+    z-index: 10;
+  }
+  @keyframes floatUp {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-60px); }
+  }
+
+  .particle {
+    position: absolute;
+    width: 4px; height: 4px;
+    background: var(--green);
+    pointer-events: none;
+    z-index: 20;
+    box-shadow: 0 0 4px var(--green);
+  }
+
+  .buy-btn {
+    width: 100%;
+    text-align: left;
+    background: #000;
+    border: 2px solid var(--green-dark);
+    padding: 6px;
+    margin-bottom: 5px;
+    color: var(--green);
+    cursor: pointer;
+    font-size: 7px;
+    font-family: inherit;
+    line-height: 1.7;
+    text-transform: uppercase;
+    position: relative;
+    z-index: 2;
+  }
+  .buy-btn:hover:not(:disabled) {
+    background: var(--green-dark);
+    color: #000;
+    box-shadow: 0 0 10px var(--green);
+  }
+  .buy-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-color: #333;
+    color: #555;
+  }
+  .buy-btn .name { color: var(--cyan); font-weight: bold; }
+  .buy-btn .cost { color: var(--amber); margin-top: 2px; }
+  .buy-btn .desc { color: #66aa66; font-size: 6px; margin-top: 2px; }
+  .buy-btn .lvl { color: var(--amber); font-size: 6px; float: right; }
+
+  .sell-btn {
+    width: 100%;
+    padding: 8px;
+    border: 2px solid var(--amber);
+    background: #000;
+    color: var(--amber);
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 6px;
+    text-transform: uppercase;
+    text-shadow: 0 0 6px var(--amber);
+    position: relative;
+    z-index: 2;
+  }
+  .sell-btn:hover:not(:disabled) {
+    background: var(--amber);
+    color: #000;
+    text-shadow: none;
+  }
+  .sell-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .contract {
+    background: #000;
+    border: 2px dashed var(--cyan);
+    padding: 6px;
+    margin-bottom: 5px;
+    font-size: 7px;
+    line-height: 1.8;
+  }
+  .contract.urgent { border-color: var(--red); animation: blink 0.6s infinite; }
+  .contract.legend { border-color: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .contract .top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+    color: var(--cyan);
+  }
+  .contract .reward { color: var(--amber); font-weight: bold; }
+  .contract button {
+    margin-top: 4px;
+    width: 100%;
+    padding: 5px;
+    border: 2px solid var(--green);
+    background: #000;
+    color: var(--green);
+    font-family: inherit;
+    font-size: 7px;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+    position: relative;
+    z-index: 2;
+  }
+  .contract button:hover:not(:disabled) { background: var(--green); color: #000; }
+  .contract button:disabled { opacity: 0.35; cursor: not-allowed; border-color: #333; color: #555; }
+
+  .ore-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .ore-item {
+    background: #000;
+    border: 1px solid var(--green-dark);
+    padding: 5px;
+    font-size: 7px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .ore-item .cnt { color: var(--amber); font-weight: bold; }
+
+  .log {
+    font-size: 6px;
+    color: #66aa66;
+    max-height: 80px;
+    overflow-y: auto;
+    line-height: 1.9;
+    background: #000;
+    padding: 5px;
+    border: 1px solid var(--green-dark);
+  }
+  .log div { margin-bottom: 1px; }
+
+  .loc-btn {
+    width: 100%;
+    text-align: left;
+    background: #000;
+    border: 2px solid var(--green-dark);
+    padding: 6px;
+    margin-bottom: 5px;
+    color: var(--green);
+    font-family: inherit;
+    font-size: 7px;
+    cursor: pointer;
+    line-height: 1.7;
+    position: relative;
+    z-index: 2;
+  }
+  .loc-btn.active { border-color: var(--amber); background: #1a1400; }
+  .loc-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .crystal { color: var(--purple); font-weight: bold; text-shadow: 0 0 4px var(--purple); }
+
+  .hint {
+    font-size: 6px;
+    color: #66aa66;
+    margin-top: 8px;
+    line-height: 1.8;
+    text-align: center;
+  }
+  .hint::after { content: "_"; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  button { cursor: pointer; }
+  .small { font-size: 6px; color: #66aa66; }
 </style>
 </head>
 <body>
 
-<!-- ФОН: ДРОНЫ -->
-<div id="droneLayer"></div>
+<h1>⛏ КАМЕНЬ-КЛИКЕР v2.2 ⛏</h1>
 
-<div class="wrap">
+<div class="topbar">
+  <div class="chip">💰 <b id="tbMoney">0</b></div>
+  <div class="chip">💎 <b id="tbCrystals">0</b></div>
+  <div class="chip">🌟 <b id="tbSouls">0</b></div>
+  <div class="chip">📍 <b id="tbLoc">КАРЬЕР</b></div>
+  <div class="chip">⚡ <b id="tbPower">1</b></div>
+  <div class="chip">📈 <b id="tbMult">×1.00</b></div>
+</div>
 
-    <!-- ЛЕВАЯ ЧАСТЬ: КЛИКЕР -->
-    <div class="panel">
-        <h1>🕹️ КЛИКЕР</h1>
+<div class="layout">
+  <div class="panel rock-zone" id="rockPanel">
+    <div class="stat-row"><span>🪨 HP КАМНЯ</span><b id="rockHp">1 / 1</b></div>
+    <div id="rock">🪨</div>
+    <div class="hp-bar-wrap"><div class="hp-bar" id="hpBar"></div></div>
+    <div class="combo-bar" id="comboBar"></div>
+    <div class="rage-bar-wrap"><div class="rage-bar" id="rageBar"></div></div>
+    <button class="rage-btn" id="rageBtn" disabled>💢 ЯРОСТЬ</button>
+    <p class="hint">КЛИКАЙ БЫСТРО = КОМБО</p>
+  </div>
 
-        <div class="counter">
-            <div class="counter-label">БАЛЛЫ</div>
-            <div class="counter-value" id="score">0</div>
-            <div class="per-click" id="perClick">+1 за клик</div>
-        </div>
-
-        <button class="click-btn" id="clickBtn">ЖМИ!</button>
-
-        <div class="stats">
-            <div class="stat-box">
-                <div class="lbl">КЛИКОВ</div>
-                <div class="val" id="totalClicks">0</div>
-            </div>
-            <div class="stat-box">
-                <div class="lbl">ПАССИВ/СЕК</div>
-                <div class="val" id="perSec">0</div>
-            </div>
-            <div class="stat-box">
-                <div class="lbl">ДИВИДЕНДЫ/СЕК</div>
-                <div class="val" id="divPerSec">0</div>
-            </div>
-        </div>
-
-        <div class="note">ПРОГРЕСС СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ</div>
+  <div class="panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="ore">РУДА</button>
+      <button class="tab" data-tab="contracts">КОНТРАКТЫ</button>
+      <button class="tab" data-tab="stats">СТАТЫ</button>
     </div>
 
-    <!-- ПРАВАЯ ЧАСТЬ: МАГАЗИН -->
-    <div class="panel">
-        <div class="tabs">
-            <button class="tab active" data-tab="click">👆 КЛИК</button>
-            <button class="tab" data-tab="factory">🏭 ФАБРИКИ</button>
-            <button class="tab" data-tab="stock">📈 АКЦИИ</button>
-        </div>
+    <div class="tab-content active" id="tab-ore">
+      <h2>> СКЛАД</h2>
+      <div class="ore-grid" id="oreList"></div>
+      <button class="sell-btn" id="sellAll">▶ ПРОДАТЬ ВСЁ ◀</button>
 
-        <div class="shop-list" id="shopList"></div>
+      <h2>> ПЛАВИЛЬНЯ</h2>
+      <div id="smelterInfo"></div>
+      <div class="stat-row" style="margin-top:4px"><span>СЛИТКИ</span><b id="ingotCount">0</b></div>
+      <button class="sell-btn" id="sellIngots">▶ ПРОДАТЬ СЛИТКИ ◀</button>
 
-        <button class="reset-btn" id="resetBtn">⟲ СБРОСИТЬ ВСЁ</button>
+      <h2>> ЛОГ</h2>
+      <div class="log" id="log"></div>
     </div>
 
+    <div class="tab-content" id="tab-contracts">
+      <h2>> КОНТРАКТЫ</h2>
+      <div id="contracts"></div>
+    </div>
+
+    <div class="tab-content" id="tab-stats">
+      <h2>> СТАТИСТИКА</h2>
+      <div id="statsList"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="upg">ПРОКАЧКА</button>
+      <button class="tab" data-tab="loc">ЛОКАЦИИ</button>
+      <button class="tab" data-tab="shop">МАГАЗИН</button>
+      <button class="tab" data-tab="pres">ПРЕСТИЖ</button>
+    </div>
+
+    <div class="tab-content active" id="tab-upg">
+      <h2>> КИРКА</h2>
+      <div id="pickaxeShop"></div>
+      <h2>> РАБОЧИЕ</h2>
+      <div id="workerShop"></div>
+      <h2>> ПОСТРОЙКИ</h2>
+      <div id="buildingShop"></div>
+      <h2>> УЛУЧШЕНИЯ</h2>
+      <div id="upgradeShop"></div>
+    </div>
+
+    <div class="tab-content" id="tab-loc">
+      <h2>> ЛОКАЦИИ</h2>
+      <div id="locShop"></div>
+    </div>
+
+    <div class="tab-content" id="tab-shop">
+      <h2>> МАГАЗИН ЗА 💎</h2>
+      <div id="crystalShop"></div>
+    </div>
+
+    <div class="tab-content" id="tab-pres">
+      <h2>> ПРЕСТИЖ</h2>
+      <div id="prestigeInfo"></div>
+      <button class="sell-btn" id="rebirthBtn" style="border-color:var(--purple);color:var(--purple)">🌟 REBIRTH</button>
+      <p class="small" style="margin-top:8px">Сброс ВСЕГО прогресса. Даёт Души камня, каждая = +10% к деньгам.</p>
+      <h2>> ДЕРЕВО ДУШ</h2>
+      <div id="soulTree"></div>
+    </div>
+  </div>
 </div>
 
 <script>
-(function () {
-    'use strict';
+// ==================== КОНФИГ ====================
+const ORES = {
+  stone:   { name:'🪨 КАМЕНЬ',  price:2 },
+  iron:    { name:'⚙ ЖЕЛЕЗО',   price:5 },
+  gold:    { name:'🥇 ЗОЛОТО',  price:25 },
+  diamond: { name:'💎 АЛМАЗ',   price:150 },
+  obsidian:{ name:'⬛ ОБСИДИАН',price:800 },
+  cryolite:{ name:'❄ КРИОЛИТ',  price:4000 },
+  stardust:{ name:'✨ ЗВЁЗДН.ПЫЛЬ', price:20000 },
+};
 
-    // ======================= КОНФИГ =======================
-    // Ветка "клик" — усиливает ручной клик
-    const CLICK_UPGRADES = [
-        { id: 'finger',  icon: '👆', name: 'Крепкий палец',       desc: '+1 к клику',    power: 1,  basePrice: 10,     growth: 1.15 },
-        { id: 'glove',   icon: '🧤', name: 'Боксёрская перчатка', desc: '+5 к клику',    power: 5,  basePrice: 250,    growth: 1.17 },
-        { id: 'robot',   icon: '🤖', name: 'Робо-рука',           desc: '+25 к клику',   power: 25, basePrice: 5000,   growth: 1.20 },
-        { id: 'neural',  icon: '🧠', name: 'Нейро-интерфейс',     desc: '+150 к клику',  power: 150,basePrice: 80000,  growth: 1.22 },
-        { id: 'godhand', icon: '✋', name: 'Рука бога',           desc: '+1000 к клику', power: 1000,basePrice: 1500000,growth: 1.25 }
-    ];
+const PICKAXES = [
+  { id:'wood',  name:'🪵 ДЕРЕВЯННАЯ', power:1,  baseCost:15,  growth:1.6, bonusDrop:0 },
+  { id:'stone', name:'🪨 КАМЕННАЯ',   power:4,  baseCost:120, growth:1.65,bonusDrop:1 },
+  { id:'iron',  name:'⚙ ЖЕЛЕЗНАЯ',    power:12, baseCost:900, growth:1.7, bonusDrop:2 },
+  { id:'gold',  name:'🥇 ЗОЛОТАЯ',    power:35, baseCost:6500,growth:1.75,bonusDrop:3 },
+  { id:'dia',   name:'💎 АЛМАЗНАЯ',   power:100,baseCost:50000,growth:1.8, bonusDrop:4 },
+];
 
-    // Ветка "фабрики" — пассивный доход
-    const FACTORY_UPGRADES = [
-        { id: 'cursor',   icon: '🖱️', name: 'Авто-курсор',     desc: '+1/сек',      power: 1,   basePrice: 50,      growth: 1.18 },
-        { id: 'farm',     icon: '🌾', name: 'Ферма кликов',    desc: '+8/сек',      power: 8,   basePrice: 1200,    growth: 1.20 },
-        { id: 'factory',  icon: '🏗️', name: 'Мега-завод',      desc: '+50/сек',     power: 50,  basePrice: 15000,   growth: 1.22 },
-        { id: 'quantum',  icon: '⚛️', name: 'Квантовый чип',   desc: '+300/сек',    power: 300, basePrice: 120000,  growth: 1.25 },
-        { id: 'dyson',    icon: '☀️', name: 'Сфера Дайсона',   desc: '+2500/сек',   power: 2500,basePrice: 2000000, growth: 1.28 }
-    ];
+const WORKERS = [
+  { id:'miner',  name:'⛏ ШАХТЁР',    baseCost:50,   growth:1.5, rate:0.5,  desc:'+0.5 РУДЫ/СЕК' },
+  { id:'drill',  name:'🔩 БУРИЛЬЩИК', baseCost:600,  growth:1.55,rate:2,    desc:'+2 РУДЫ/СЕК' },
+  { id:'excav',  name:'🚜 ЭКСКАВАТОР',baseCost:5000, growth:1.6, rate:8,    desc:'+8 РУДЫ/СЕК' },
+  { id:'laser',  name:'🔫 ЛАЗЕР-БУР', baseCost:40000,growth:1.65,rate:30,   desc:'+30 РУДЫ/СЕК' },
+];
 
-    // Ветка "акции" — каждая акция имеет свою цену, которая колеблется.
-    // Доход = кол-во акций * текущая цена * дивидендная ставка / 1000 (в секунду)
-    const STOCKS = [
-        { id: 'green',  icon: '🌱', name: 'GreenTech',    basePrice: 100,   dividend: 4,  volatility: 0.04 },
-        { id: 'moon',   icon: '🌙', name: 'LunarCorp',    basePrice: 500,   dividend: 7,  volatility: 0.06 },
-        { id: 'cyber',  icon: '🔷', name: 'Cyberdyne',    basePrice: 2500,  dividend: 10, volatility: 0.08 },
-        { id: 'orbit',  icon: '🛰️', name: 'OrbitalBank',  basePrice: 12000, dividend: 14, volatility: 0.10 },
-        { id: 'nova',   icon: '💫', name: 'NovaEnergy',   basePrice: 75000, dividend: 20, volatility: 0.12 }
-    ];
+const BUILDINGS = [
+  { id:'smelter', name:'🏭 ПЛАВИЛЬНЯ', baseCost:1000, growth:1.7, desc:'+1 СЛИТОК/15 СЕК (10 РУДЫ)' },
+  { id:'forge',   name:'🔨 КУЗНИЦА',   baseCost:3000, growth:1.8, desc:'+5% К СИЛЕ (пассив)' },
+  { id:'bank',    name:'🏦 БАНК',      baseCost:8000, growth:1.9, desc:'+2%/СЕК ОТ ДЕНЕГ' },
+];
 
-    // ======================= СОСТОЯНИЕ =======================
-    let state = {
-        score: 0,
-        totalClicks: 0,
-        clickLevels: {},
-        factoryLevels: {},
-        stocks: {}          // id -> { owned, price }
-    };
+const UPGRADES = [
+  { id:'sharp', name:'🔪 ЗАТОЧКА', baseCost:200, growth:2.2, max:5, desc:'+50% К СИЛЕ/УР' },
+  { id:'broker',name:'📈 БРОКЕР',  baseCost:500, growth:2.5, max:4, desc:'+25% К ЦЕНЕ/УР' },
+  { id:'crit',  name:'💥 КРИТ',    baseCost:1500,growth:2.8, max:3, desc:'+10% ШАНС КРИТА (×3)' },
+  { id:'multi', name:'🖱 МУЛЬТИКЛИК', baseCost:5000, growth:3, max:4, desc:'+1 УДАР/КЛИК' },
+  { id:'auto',  name:'⚡ АВТОКЛИК',  baseCost:2500, growth:2.4, max:5, desc:'+1 АВТОКЛИК/2СЕК' },
+];
 
-    const SAVE_KEY = 'retroClickerEconomy_v1';
+const LOCATIONS = [
+  { id:'quarry', name:'🏞 КАРЬЕР',  hpMult:1,  oreTier:0, unlock:0,          ores:['stone','iron'] },
+  { id:'cave',   name:'🕳 ПЕЩЕРА',  hpMult:3,  oreTier:1, unlock:1000,       ores:['stone','iron','gold'] },
+  { id:'volcano',name:'🌋 ВУЛКАН',  hpMult:10, oreTier:2, unlock:50000,      ores:['iron','gold','diamond','obsidian'] },
+  { id:'ice',    name:'❄ ЛЕДНИК',   hpMult:30, oreTier:3, unlock:1000000,    ores:['gold','diamond','obsidian','cryolite'] },
+  { id:'astral', name:'🌌 АСТРАЛ',  hpMult:100,oreTier:4, unlock:10000000,   ores:['diamond','obsidian','cryolite','stardust'] },
+];
 
-    // ======================= ЗАГРУЗКА / СОХРАНЕНИЕ =======================
-    function load() {
-        try {
-            const raw = localStorage.getItem(SAVE_KEY);
-            if (!raw) return;
-            const data = JSON.parse(raw);
+const CRYSTAL_SHOP = [
+  { id:'boost2x', name:'⏩ УСКОРЕНИЕ ×2', desc:'5 МИН УДВОЕНИЕ ДОХОДА', cost:3, effect:'boost' },
+  { id:'autoclick10', name:'🎟 БИЛЕТ АВТОКЛИКА', desc:'10 МИН АВТОКЛИКА', cost:2, effect:'auto' },
+  { id:'reroll', name:'🎲 РЕ-РОЛЛ', desc:'ОБНОВИТЬ КОНТРАКТЫ', cost:1, effect:'reroll' },
+  { id:'drop5x', name:'🧪 ЗЕЛЬЕ ДРОПА', desc:'×5 ДРОП НА 1 МИН', cost:2, effect:'drop' },
+];
 
-            state.score = Number(data.score) || 0;
-            state.totalClicks = Number(data.totalClicks) || 0;
-            state.clickLevels = data.clickLevels || {};
-            state.factoryLevels = data.factoryLevels || {};
-            state.stocks = {};
+// ==================== СОСТОЯНИЕ ====================
+const state = {
+  money: 0,
+  crystals: 0,
+  souls: 0,
+  ingots: 0,
+  totalMoney: 0,
+  ores: { stone:0, iron:0, gold:0, diamond:0, obsidian:0, cryolite:0, stardust:0 },
+  rockMaxHp: 1,
+  rockHp: 1,
+  rockBreaks: 0,
+  clickCount: 0,
+  crits: 0,
+  combo: 0,
+  maxCombo: 0,
+  lastClickTime: 0,
+  rage: 0,
+  rageActiveUntil: 0,
+  comboActiveUntil: 0,
+  contractsDone: 0,
+  currentLoc: 'quarry',
+  pickaxeLvl: { wood:0, stone:0, iron:0, gold:0, dia:0 },
+  workerLvl:  { miner:0, drill:0, excav:0, laser:0 },
+  buildingLvl:{ smelter:0, forge:0, bank:0 },
+  upgradeLvl: { sharp:0, broker:0, crit:0, multi:0, auto:0 },
+  contracts: [],
+  log: [],
+  lastTick: Date.now(),
+  prestigeCount: 0,
+  buffs: { boost:0, auto:0, drop:0 },
+  autoTimer: 0,
+  smeltTimer: 0,
+};
 
-            // чистка неизвестных апгрейдов
-            for (const id in state.clickLevels) {
-                if (!CLICK_UPGRADES.find(u => u.id === id)) delete state.clickLevels[id];
-            }
-            for (const id in state.factoryLevels) {
-                if (!FACTORY_UPGRADES.find(u => u.id === id)) delete state.factoryLevels[id];
-            }
+// ==================== УТИЛИТЫ ====================
+function fmt(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(2)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(2)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(2)+'K';
+  return (Math.floor(n*100)/100).toString();
+}
+function pickCost(base, growth, lvl) { return Math.ceil(base * Math.pow(growth, lvl)); }
+function log(msg) {
+  state.log.unshift(`> ${msg}`);
+  if (state.log.length > 40) state.log.pop();
+  document.getElementById('log').innerHTML = state.log.map(m=>`<div>${m}</div>`).join('');
+}
+function now() { return Date.now(); }
 
-            // акции: восстанавливаем цену, если нет — берём basePrice
-            const savedStocks = data.stocks || {};
-            for (const st of STOCKS) {
-                const saved = savedStocks[st.id];
-                state.stocks[st.id] = {
-                    owned: saved ? Number(saved.owned) || 0 : 0,
-                    price: saved ? Number(saved.price) || st.basePrice : st.basePrice
-                };
-            }
-        } catch (e) {
-            console.warn('load error', e);
-        }
+let audioCtx = null;
+function beep(freq, dur, type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'square';
+    o.frequency.value = freq;
+    g.gain.value = 0.05;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  } catch(e) {}
+}
+
+// ==================== ПРОИЗВОДНЫЕ ====================
+function soulMult() { return 1 + state.souls * 0.10; }
+
+function getPower() {
+  let base = 1;
+  for (const p of PICKAXES) base += p.power * state.pickaxeLvl[p.id];
+  base *= 1 + state.upgradeLvl.sharp * 0.5;
+  base *= 1 + state.buildingLvl.forge * 0.05;
+  base *= soulMult();
+  if (now() < state.rageActiveUntil) base *= 10;
+  if (now() < state.comboActiveUntil) base *= 2;
+  return base;
+}
+function getSellMult() {
+  return (1 + state.upgradeLvl.broker * 0.25) * soulMult();
+}
+function getCritChance() {
+  return Math.min(0.9, state.upgradeLvl.crit * 0.10);
+}
+function getWorkerRate() {
+  let r = 0;
+  for (const w of WORKERS) r += w.rate * state.workerLvl[w.id];
+  return r;
+}
+function getBestTier() {
+  let best = 0;
+  for (let i=0;i<PICKAXES.length;i++) if (state.pickaxeLvl[PICKAXES[i].id] > 0) best = i;
+  return best;
+}
+function getLoc() { return LOCATIONS.find(l => l.id === state.currentLoc); }
+function getMoneyMult() {
+  let m = soulMult();
+  if (now() < state.buffs.boost) m *= 2;
+  return m;
+}
+function getDropMult() {
+  let m = 1;
+  if (now() < state.buffs.drop) m *= 5;
+  return m;
+}
+
+// ==================== КЛИК ====================
+function hitRock(ev) {
+  const t = now();
+  if (t - state.lastClickTime < 1000) {
+    state.combo++;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    if (state.combo >= 10) state.comboActiveUntil = t + 5000;
+  } else {
+    state.combo = 1;
+  }
+  state.lastClickTime = t;
+
+  const power = getPower();
+  let totalDmg = 0;
+  let anyCrit = false;
+  let hits = 1 + state.upgradeLvl.multi;
+  for (let i=0;i<hits;i++) {
+    let dmg = power;
+    if (Math.random() < getCritChance()) { dmg *= 3; anyCrit = true; state.crits++; }
+    totalDmg += dmg;
+  }
+
+  state.rockHp -= totalDmg;
+  state.clickCount += hits;
+  state.rage = Math.min(100, state.rage + hits);
+
+  spawnParticles(anyCrit);
+
+  if (anyCrit) {
+    document.body.classList.add('shake');
+    setTimeout(()=>document.body.classList.remove('shake'), 200);
+    beep(150, 0.15, 'sawtooth');
+  } else {
+    beep(300 + Math.random()*100, 0.05, 'square');
+  }
+
+  const rock = document.getElementById('rock');
+  const rect = rock.getBoundingClientRect();
+  const parentRect = rock.parentElement.getBoundingClientRect();
+  const float = document.createElement('div');
+  float.className = 'floating';
+  float.textContent = (anyCrit?'CRIT ':'') + '-' + fmt(totalDmg);
+  float.style.left = (rect.left - parentRect.left + rect.width/2 - 25 + (Math.random()*40-20)) + 'px';
+  float.style.top  = (rect.top - parentRect.top + 20) + 'px';
+  if (anyCrit) { float.style.color = '#ff3344'; }
+  rock.parentElement.appendChild(float);
+  setTimeout(()=>float.remove(), 750);
+
+  if (state.rockHp <= 0) breakRock();
+  else renderStats();
+}
+
+function spawnParticles(strong) {
+  const rock = document.getElementById('rock');
+  const parent = rock.parentElement;
+  const count = strong ? 20 : 6;
+  for (let i=0;i<count;i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    if (strong) { p.style.background = '#ff3344'; p.style.boxShadow = '0 0 4px #ff3344'; }
+    const rect = rock.getBoundingClientRect();
+    const parentRect = parent.getBoundingClientRect();
+    p.style.left = (rect.left - parentRect.left + rect.width/2) + 'px';
+    p.style.top  = (rect.top - parentRect.top + rect.height/2) + 'px';
+    parent.appendChild(p);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 30 + Math.random() * 60;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    p.animate([
+      { transform: 'translate(0,0)', opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }
+    ], { duration: 500, easing: 'ease-out' });
+    setTimeout(()=>p.remove(), 500);
+  }
+}
+
+function breakRock() {
+  const tier = getBestTier();
+  const loc = getLoc();
+
+  let amount = 1 + Math.floor(Math.random() * 3);
+  amount += Math.floor(Math.random() * (PICKAXES[tier].bonusDrop + 1));
+  amount = Math.max(1, Math.floor(amount * getDropMult()));
+
+  const pool = loc.ores;
+  const roll = Math.random();
+  let ore = pool[0];
+  for (let i=1;i<pool.length;i++) {
+    if (roll < (i / pool.length)) { ore = pool[i-1]; break; }
+    if (i === pool.length - 1) ore = pool[i];
+  }
+
+  if (Math.random() < 0.02) {
+    state.crystals++;
+  }
+
+  state.ores[ore] += amount;
+  state.rockBreaks++;
+  log(`+${amount} ${ORES[ore].name} [${loc.name}]`);
+
+  state.rockMaxHp = Math.ceil((state.rockMaxHp + 1 + Math.floor(state.rockBreaks / 3)) * (1 + (loc.hpMult - 1) * 0.01));
+  state.rockHp = state.rockMaxHp;
+
+  render();
+}
+
+function activateRage() {
+  if (state.rage < 100) return;
+  state.rage = 0;
+  state.rageActiveUntil = now() + 3000;
+  beep(100, 0.3, 'sawtooth');
+  render();
+}
+
+// ==================== ПРОДАЖА ====================
+function sellAll() {
+  let total = 0;
+  for (const key in state.ores) {
+    const cnt = state.ores[key];
+    if (cnt > 0) {
+      total += cnt * ORES[key].price * getSellMult() * getMoneyMult();
+      state.ores[key] = 0;
     }
+  }
+  if (total > 0) {
+    state.money += total;
+    state.totalMoney += total;
+    log(`ПРОДАНО НА ${fmt(total)}`);
+    beep(600, 0.1, 'sine');
+  }
+  render();
+}
 
-    function save() {
-        try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-        } catch (e) { /* ignore */ }
+function sellIngots() {
+  if (state.ingots <= 0) return;
+  const total = state.ingots * 20 * getSellMult() * getMoneyMult();
+  state.money += total;
+  state.totalMoney += total;
+  log(`СЛИТКИ ПРОДАНЫ: ${fmt(total)}`);
+  state.ingots = 0;
+  render();
+}
+
+// ==================== ПОКУПКИ ====================
+function doBuyPickaxe(id) {
+  const p = PICKAXES.find(x => x.id === id);
+  if (!p) return;
+  const idx = PICKAXES.indexOf(p);
+  if (idx > 0 && state.pickaxeLvl[PICKAXES[idx-1].id] === 0) { log('НУЖНА ПРЕДЫДУЩАЯ КИРКА'); return; }
+  const cost = pickCost(p.baseCost, p.growth, state.pickaxeLvl[id]);
+  if (state.money < cost) return;
+  state.money -= cost;
+  state.pickaxeLvl[id]++;
+  beep(500, 0.1, 'square');
+  render();
+}
+
+function doBuyWorker(id) {
+  const w = WORKERS.find(x => x.id === id);
+  if (!w) return;
+  const cost = pickCost(w.baseCost, w.growth, state.workerLvl[id]);
+  if (state.money < cost) return;
+  state.money -= cost;
+  state.workerLvl[id]++;
+  beep(500, 0.1, 'square');
+  render();
+}
+
+function doBuyBuilding(id) {
+  const b = BUILDINGS.find(x => x.id === id);
+  if (!b) return;
+  const cost = pickCost(b.baseCost, b.growth, state.buildingLvl[id]);
+  if (state.money < cost) return;
+  state.money -= cost;
+  state.buildingLvl[id]++;
+  beep(500, 0.1, 'square');
+  render();
+}
+
+function doBuyUpgrade(id) {
+  const u = UPGRADES.find(x => x.id === id);
+  if (!u) return;
+  if (state.upgradeLvl[id] >= u.max) return;
+  const cost = pickCost(u.baseCost, u.growth, state.upgradeLvl[id]);
+  if (state.money < cost) return;
+  state.money -= cost;
+  state.upgradeLvl[id]++;
+  beep(500, 0.1, 'square');
+  render();
+}
+
+function doChangeLoc(id) {
+  const loc = LOCATIONS.find(l => l.id === id);
+  if (!loc) return;
+  if (state.totalMoney < loc.unlock) return;
+  state.currentLoc = id;
+  state.rockMaxHp = Math.max(1, Math.ceil(loc.hpMult * 5));
+  state.rockHp = state.rockMaxHp;
+  document.body.className = 'loc-' + id;
+  render();
+}
+
+function doBuyCrystal(id) {
+  const s = CRYSTAL_SHOP.find(x => x.id === id);
+  if (!s) return;
+  if (state.crystals < s.cost) return;
+  state.crystals -= s.cost;
+  const t = now();
+  if (s.effect === 'boost') state.buffs.boost = t + 5*60*1000;
+  if (s.effect === 'auto') state.buffs.auto = t + 10*60*1000;
+  if (s.effect === 'drop') state.buffs.drop = t + 60*1000;
+  if (s.effect === 'reroll') refreshContracts();
+  beep(800, 0.15, 'sine');
+  render();
+}
+
+// ==================== КОНТРАКТЫ ====================
+function genContract() {
+  const loc = getLoc();
+  const pool = loc.ores;
+  const ore = pool[Math.floor(Math.random()*pool.length)];
+  const mult = [3,4,6,10][pool.indexOf(ore)] || 4;
+  const amount = 5 + Math.floor(Math.random()*20);
+  const reward = Math.ceil(amount * ORES[ore].price * mult * getSellMult() * getMoneyMult());
+  const urgent = Math.random() < 0.2;
+  const legend = Math.random() < 0.05;
+  return { id: Math.random().toString(36).slice(2), ore, amount, reward, urgent, legend, deadline: urgent ? now() + 30000 : 0 };
+}
+function refreshContracts() {
+  state.contracts = [];
+  for (let i=0;i<3;i++) state.contracts.push(genContract());
+}
+function doContract(id) {
+  const c = state.contracts.find(x => x.id === id);
+  if (!c) return;
+  if (c.urgent && now() > c.deadline) { log('КОНТРАКТ ПРОСРОЧЕН'); render(); return; }
+  if (state.ores[c.ore] < c.amount) return;
+  state.ores[c.ore] -= c.amount;
+  let rw = c.reward * (c.urgent ? 2 : 1) * (c.legend ? 3 : 1);
+  state.money += rw;
+  state.totalMoney += rw;
+  state.contractsDone++;
+  log(`КОНТРАКТ +${fmt(rw)}`);
+  beep(700, 0.15, 'sine');
+  state.contracts = state.contracts.filter(x=>x.id!==id);
+  state.contracts.push(genContract());
+  render();
+}
+
+// ==================== ПРЕСТИЖ ====================
+function calcSouls() { return Math.floor(Math.sqrt(state.totalMoney / 1000)); }
+function doRebirth() {
+  const gain = calcSouls();
+  if (gain < 1) return;
+  if (!confirm(`Сбросить всё за ${gain} душ?`)) return;
+  state.souls += gain;
+  state.prestigeCount++;
+  state.money = 0;
+  state.totalMoney = 0;
+  state.crystals = 0;
+  state.ingots = 0;
+  state.ores = { stone:0, iron:0, gold:0, diamond:0, obsidian:0, cryolite:0, stardust:0 };
+  state.rockMaxHp = 1;
+  state.rockHp = 1;
+  state.rockBreaks = 0;
+  state.pickaxeLvl = { wood:0, stone:0, iron:0, gold:0, dia:0 };
+  state.workerLvl = { miner:0, drill:0, excav:0, laser:0 };
+  state.buildingLvl = { smelter:0, forge:0, bank:0 };
+  state.upgradeLvl = { sharp:0, broker:0, crit:0, multi:0, auto:0 };
+  state.currentLoc = 'quarry';
+  state.contracts = [];
+  refreshContracts();
+  document.body.className = '';
+  log(`🌟 REBIRTH! +${gain} ДУШ`);
+  beep(200, 0.5, 'sine');
+  render();
+}
+
+// ==================== ТИК ====================
+function tick() {
+  const t = now();
+  const dt = (t - state.lastTick) / 1000;
+  state.lastTick = t;
+
+  const rate = getWorkerRate();
+  if (rate > 0) {
+    const gain = rate * dt * getDropMult();
+    state.ores.stone += gain;
+    const maxTier = getBestTier();
+    if (maxTier >= 2) state.ores.iron += gain * 0.05;
+    if (maxTier >= 3) state.ores.gold += gain * 0.01;
+    if (maxTier >= 4) state.ores.diamond += gain * 0.002;
+  }
+
+  if (state.buildingLvl.bank > 0) {
+    const inc = state.money * 0.02 * state.buildingLvl.bank * dt;
+    state.money += inc;
+    state.totalMoney += inc;
+  }
+
+  if (state.buildingLvl.smelter > 0) {
+    state.smeltTimer += dt;
+    if (state.smeltTimer >= 15) {
+      state.smeltTimer = 0;
+      if (state.ores.stone >= 10) {
+        state.ores.stone -= 10;
+        state.ingots += state.buildingLvl.smelter;
+      }
     }
+  }
 
-    // ======================= ЭКОНОМИКА =======================
-    function getLevel(levels, id) { return levels[id] || 0; }
-
-    function getPrice(up, level) {
-        return Math.floor(up.basePrice * Math.pow(up.growth, level));
+  if (state.upgradeLvl.auto > 0 || t < state.buffs.auto) {
+    state.autoTimer += dt;
+    const interval = 2 / Math.max(1, state.upgradeLvl.auto + (t < state.buffs.auto ? 1 : 0));
+    if (state.autoTimer >= interval) {
+      state.autoTimer = 0;
+      const power = getPower();
+      state.rockHp -= power;
+      state.clickCount++;
+      if (state.rockHp <= 0) breakRock();
     }
+  }
 
-    function getClickPower() {
-        let power = 1;
-        for (const up of CLICK_UPGRADES) {
-            power += up.power * getLevel(state.clickLevels, up.id);
-        }
-        return power;
-    }
+  if (state.rockHp < state.rockMaxHp) {
+    state.rockHp = Math.min(state.rockMaxHp, state.rockHp + state.rockMaxHp * 0.005 * dt);
+  }
 
-    function getPassiveIncome() {
-        let income = 0;
-        for (const up of FACTORY_UPGRADES) {
-            income += up.power * getLevel(state.factoryLevels, up.id);
-        }
-        return income;
-    }
+  if (t - state.lastClickTime > 1500) state.combo = 0;
 
-    // дивиденды в секунду от всех акций (округлённо в конце тика)
-    function getDividendIncome() {
-        let income = 0;
-        for (const st of STOCKS) {
-            const s = state.stocks[st.id];
-            if (!s) continue;
-            // 1000 — коэффициент баланса: акция за 100 с дивидендом 4 даёт 0.4/сек на штуку
-            income += s.owned * s.price * st.dividend / 1000;
-        }
-        return income;
-    }
+  renderStats();
+}
 
-    // ======================= ДРОНЫ НА ФОНЕ =======================
-    function spawnDrones() {
-        const layer = document.getElementById('droneLayer');
-        const count = window.innerWidth < 700 ? 6 : 12;
-        const icons = ['🛸', '🚁', '🛰️', '🚀', '✈️', '🛩️'];
-        for (let i = 0; i < count; i++) {
-            const d = document.createElement('div');
-            d.className = 'drone';
-            d.textContent = icons[Math.floor(Math.random() * icons.length)];
-            const beam = document.createElement('div');
-            beam.className = 'beam';
-            d.appendChild(beam);
+// ==================== РЕНДЕР ====================
+function renderStats() {
+  document.getElementById('tbMoney').textContent = fmt(state.money);
+  document.getElementById('tbCrystals').textContent = state.crystals;
+  document.getElementById('tbSouls').textContent = state.souls;
+  document.getElementById('tbLoc').textContent = getLoc().name;
+  document.getElementById('tbPower').textContent = fmt(getPower());
+  document.getElementById('tbMult').textContent = '×' + getSellMult().toFixed(2);
 
-            d.style.left = Math.random() * 100 + '%';
-            d.style.top = Math.random() * 100 + '%';
-            d.style.fontSize = (1.4 + Math.random() * 2) + 'rem';
-            d.style.animationDuration = (4 + Math.random() * 6) + 's';
-            d.style.animationDelay = (-Math.random() * 6) + 's';
-            d.style.opacity = (0.15 + Math.random() * 0.35).toFixed(2);
+  document.getElementById('rockHp').textContent = `${Math.ceil(state.rockHp)} / ${state.rockMaxHp}`;
+  const hpPct = Math.max(0, state.rockHp/state.rockMaxHp*100);
+  const hpBar = document.getElementById('hpBar');
+  hpBar.style.width = hpPct + '%';
+  hpBar.classList.toggle('low', hpPct < 30);
 
-            layer.appendChild(d);
-        }
-    }
+  const comboBar = document.getElementById('comboBar');
+  if (state.combo >= 5) {
+    comboBar.textContent = `COMBO ×${state.combo}` + (now() < state.comboActiveUntil ? ' 🔥×2' : '');
+    comboBar.classList.add('active');
+  } else {
+    comboBar.textContent = state.combo > 0 ? `COMBO ${state.combo}` : '';
+    comboBar.classList.remove('active');
+  }
 
-    // ======================= ОТРИСОВКА =======================
-    const scoreEl = document.getElementById('score');
-    const perClickEl = document.getElementById('perClick');
-    const totalClicksEl = document.getElementById('totalClicks');
-    const perSecEl = document.getElementById('perSec');
-    const divPerSecEl = document.getElementById('divPerSec');
-    const shopListEl = document.getElementById('shopList');
+  document.getElementById('rageBar').style.width = state.rage + '%';
+  document.getElementById('rageBtn').disabled = state.rage < 100;
 
-    function formatNumber(n) {
-        n = Math.floor(n);
-        if (n < 1000) return String(n);
-        if (n < 1e6) return (n / 1000).toFixed(2) + 'K';
-        if (n < 1e9) return (n / 1e6).toFixed(2) + 'M';
-        if (n < 1e12) return (n / 1e9).toFixed(2) + 'B';
-        return n.toExponential(2);
-    }
+  updateShopStates();
+}
 
-    function renderStats() {
-        scoreEl.textContent = formatNumber(state.score);
-        perClickEl.textContent = '+' + formatNumber(getClickPower()) + ' за клик';
-        totalClicksEl.textContent = formatNumber(state.totalClicks);
-        perSecEl.textContent = formatNumber(getPassiveIncome());
-        divPerSecEl.textContent = formatNumber(getDividendIncome());
-    }
+function updateShopStates() {
+  PICKAXES.forEach(p=>{
+    const btn = document.querySelector(`button[data-buy-pick="${p.id}"]`);
+    if (!btn) return;
+    const lvl = state.pickaxeLvl[p.id];
+    const cost = pickCost(p.baseCost, p.growth, lvl);
+    const idx = PICKAXES.indexOf(p);
+    const locked = idx>0 && state.pickaxeLvl[PICKAXES[idx-1].id]===0;
+    btn.disabled = !(state.money >= cost && !locked);
+    const lvlEl = btn.querySelector('.lvl'); if (lvlEl) lvlEl.textContent = 'LV'+lvl;
+    const costEl = btn.querySelector('.cost'); if (costEl) costEl.textContent = '$'+fmt(cost)+(locked?' [LOCK]':'');
+  });
+  WORKERS.forEach(w=>{
+    const btn = document.querySelector(`button[data-buy-worker="${w.id}"]`);
+    if (!btn) return;
+    const lvl = state.workerLvl[w.id];
+    const cost = pickCost(w.baseCost, w.growth, lvl);
+    btn.disabled = state.money < cost;
+    const lvlEl = btn.querySelector('.lvl'); if (lvlEl) lvlEl.textContent = 'LV'+lvl;
+    const costEl = btn.querySelector('.cost'); if (costEl) costEl.textContent = '$'+fmt(cost);
+  });
+  BUILDINGS.forEach(b=>{
+    const btn = document.querySelector(`button[data-buy-building="${b.id}"]`);
+    if (!btn) return;
+    const lvl = state.buildingLvl[b.id];
+    const cost = pickCost(b.baseCost, b.growth, lvl);
+    btn.disabled = state.money < cost;
+    const lvlEl = btn.querySelector('.lvl'); if (lvlEl) lvlEl.textContent = 'LV'+lvl;
+    const costEl = btn.querySelector('.cost'); if (costEl) costEl.textContent = '$'+fmt(cost);
+  });
+  UPGRADES.forEach(u=>{
+    const btn = document.querySelector(`button[data-buy-upg="${u.id}"]`);
+    if (!btn) return;
+    const lvl = state.upgradeLvl[u.id];
+    const maxed = lvl >= u.max;
+    const cost = pickCost(u.baseCost, u.growth, lvl);
+    btn.disabled = !(state.money >= cost && !maxed);
+    const lvlEl = btn.querySelector('.lvl'); if (lvlEl) lvlEl.textContent = maxed?'MAX':'LV'+lvl+'/'+u.max;
+    const costEl = btn.querySelector('.cost'); if (costEl) costEl.textContent = maxed?'---':'$'+fmt(cost);
+  });
+  LOCATIONS.forEach(l=>{
+    const btn = document.querySelector(`button[data-loc="${l.id}"]`);
+    if (!btn) return;
+    const unlocked = state.totalMoney >= l.unlock;
+    btn.disabled = !unlocked;
+    btn.classList.toggle('active', state.currentLoc === l.id);
+  });
+  CRYSTAL_SHOP.forEach(s=>{
+    const btn = document.querySelector(`button[data-buy-crystal="${s.id}"]`);
+    if (!btn) return;
+    btn.disabled = state.crystals < s.cost;
+  });
+}
 
-    // ===== ВКЛАДКИ =====
-    let currentTab = 'click';
+function render() {
+  renderStats();
 
-    const tabs = document.querySelectorAll('.tab');
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            tabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-            currentTab = tab.dataset.tab;
-            renderShop();
-        });
-    });
+  document.getElementById('oreList').innerHTML = Object.keys(ORES).map(k=>{
+    const v = state.ores[k];
+    return `<div class="ore-item"><span>${ORES[k].name}</span><span class="cnt">${Math.floor(v)}</span></div>`;
+  }).join('');
 
-    // ===== МАГАЗИН =====
-    function renderShop() {
-        shopListEl.innerHTML = '';
+  document.getElementById('smelterInfo').innerHTML = `
+    <div class="small">ПЛАВИЛЬНЯ LV${state.buildingLvl.smelter} · 10 РУДЫ → ${state.buildingLvl.smelter || 1} СЛИТОК/15С</div>
+  `;
+  document.getElementById('ingotCount').textContent = state.ingots;
 
-        if (currentTab === 'click') {
-            renderUpgradeList(CLICK_UPGRADES, 'clickLevels', 'покупка');
-        } else if (currentTab === 'factory') {
-            renderUpgradeList(FACTORY_UPGRADES, 'factoryLevels', 'покупка');
-        } else if (currentTab === 'stock') {
-            renderStockList();
-        }
-    }
+  document.getElementById('pickaxeShop').innerHTML = PICKAXES.map(p=>{
+    const lvl = state.pickaxeLvl[p.id];
+    const cost = pickCost(p.baseCost, p.growth, lvl);
+    const idx = PICKAXES.indexOf(p);
+    const locked = idx>0 && state.pickaxeLvl[PICKAXES[idx-1].id]===0;
+    const can = state.money >= cost && !locked;
+    return `<button class="buy-btn" data-buy-pick="${p.id}" ${can?'':'disabled'} onclick="doBuyPickaxe('${p.id}')">
+      <div class="name">${p.name} <span class="lvl">LV${lvl}</span></div>
+      <div class="desc">+${p.power} СИЛА · +${p.bonusDrop} ДРОП</div>
+      <div class="cost">$${fmt(cost)}${locked?' [LOCK]':''}</div>
+    </button>`;
+  }).join('');
 
-    function renderUpgradeList(list, levelsKey, actionLabel) {
-        for (const up of list) {
-            const level = getLevel(state[levelsKey], up.id);
-            const price = getPrice(up, level);
-            const canAfford = state.score >= price;
+  document.getElementById('workerShop').innerHTML = WORKERS.map(w=>{
+    const lvl = state.workerLvl[w.id];
+    const cost = pickCost(w.baseCost, w.growth, lvl);
+    const can = state.money >= cost;
+    return `<button class="buy-btn" data-buy-worker="${w.id}" ${can?'':'disabled'} onclick="doBuyWorker('${w.id}')">
+      <div class="name">${w.name} <span class="lvl">LV${lvl}</span></div>
+      <div class="desc">${w.desc}</div>
+      <div class="cost">$${fmt(cost)}</div>
+    </button>`;
+  }).join('');
 
-            const item = document.createElement('div');
-            item.className = 'shop-item';
+  document.getElementById('buildingShop').innerHTML = BUILDINGS.map(b=>{
+    const lvl = state.buildingLvl[b.id];
+    const cost = pickCost(b.baseCost, b.growth, lvl);
+    const can = state.money >= cost;
+    return `<button class="buy-btn" data-buy-building="${b.id}" ${can?'':'disabled'} onclick="doBuyBuilding('${b.id}')">
+      <div class="name">${b.name} <span class="lvl">LV${lvl}</span></div>
+      <div class="desc">${b.desc}</div>
+      <div class="cost">$${fmt(cost)}</div>
+    </button>`;
+  }).join('');
 
-            const icon = document.createElement('div');
-            icon.className = 'shop-icon';
-            icon.textContent = up.icon;
+  document.getElementById('upgradeShop').innerHTML = UPGRADES.map(u=>{
+    const lvl = state.upgradeLvl[u.id];
+    const maxed = lvl >= u.max;
+    const cost = pickCost(u.baseCost, u.growth, lvl);
+    const can = state.money >= cost && !maxed;
+    return `<button class="buy-btn" data-buy-upg="${u.id}" ${can?'':'disabled'} onclick="doBuyUpgrade('${u.id}')">
+      <div class="name">${u.name} <span class="lvl">${maxed?'MAX':'LV'+lvl+'/'+u.max}</span></div>
+      <div class="desc">${u.desc}</div>
+      <div class="cost">${maxed?'---':'$'+fmt(cost)}</div>
+    </button>`;
+  }).join('');
 
-            const info = document.createElement('div');
-            info.className = 'shop-info';
-            const name = document.createElement('div');
-            name.className = 'shop-name';
-            name.textContent = up.name + (level > 0 ? ' ×' + level : '');
-            const desc = document.createElement('div');
-            desc.className = 'shop-desc';
-            desc.textContent = up.desc;
-            info.append(name, desc);
+  document.getElementById('contracts').innerHTML = state.contracts.map(c=>{
+    const have = Math.floor(state.ores[c.ore]);
+    const ok = have >= c.amount;
+    const expired = c.urgent && now() > c.deadline;
+    let cls = 'contract';
+    if (c.urgent) cls += ' urgent';
+    if (c.legend) cls += ' legend';
+    let timeLeft = '';
+    if (c.urgent && !expired) timeLeft = ` · ${Math.ceil((c.deadline-now())/1000)}С`;
+    return `<div class="${cls}">
+      <div class="top">
+        <span>${ORES[c.ore].name} x${c.amount}${c.legend?' 🌟':''}</span>
+        <span class="reward">$${fmt(c.reward * (c.urgent?2:1) * (c.legend?3:1))}</span>
+      </div>
+      <div>ЕСТЬ: ${have}${c.urgent?' ⏱'+timeLeft:''}</div>
+      <button ${ok&&!expired?'':'disabled'} onclick="doContract('${c.id}')">${expired?'ПРОСРОЧЕН':(ok?'▶ ВЫПОЛНИТЬ':'НЕ ХВАТАЕТ')}</button>
+    </div>`;
+  }).join('');
 
-            const btn = document.createElement('button');
-            btn.className = 'buy-btn';
-            btn.innerHTML = 'КУПИТЬ <span class="price">' + formatNumber(price) + '</span>';
-            btn.disabled = !canAfford;
-            btn.addEventListener('click', () => buyUpgrade(list, levelsKey, up.id));
+  document.getElementById('locShop').innerHTML = LOCATIONS.map(l=>{
+    const unlocked = state.totalMoney >= l.unlock;
+    const active = state.currentLoc === l.id;
+    return `<button class="loc-btn ${active?'active':''}" data-loc="${l.id}" ${unlocked?'':'disabled'} onclick="doChangeLoc('${l.id}')">
+      <div>${l.name} ${active?'◀':''}</div>
+      <div class="small">HP ×${l.hpMult} · ${l.ores.map(o=>ORES[o].name.split(' ')[0]).join(' ')}</div>
+      <div style="color:${unlocked?'#7ee787':'#ff3344'}">${unlocked?'ОТКРЫТО':'НУЖНО $'+fmt(l.unlock)}</div>
+    </button>`;
+  }).join('');
 
-            item.append(icon, info, btn);
-            shopListEl.appendChild(item);
-        }
-    }
+  document.getElementById('crystalShop').innerHTML = CRYSTAL_SHOP.map(s=>{
+    const can = state.crystals >= s.cost;
+    return `<button class="buy-btn" data-buy-crystal="${s.id}" ${can?'':'disabled'} onclick="doBuyCrystal('${s.id}')">
+      <div class="name">${s.name}</div>
+      <div class="desc">${s.desc}</div>
+      <div class="cost">💎 ${s.cost}</div>
+    </button>`;
+  }).join('');
 
-    function renderStockList() {
-        // сводка по дивидендам
-        const summary = document.createElement('div');
-        summary.className = 'stock-panel';
-        summary.innerHTML = `
-            <div class="stock-name">📊 ПОРТФЕЛЬ</div>
-            <div class="stock-price">${formatNumber(getDividendIncome())} /сек</div>
-            <div class="stock-owned">Доход зависит от цены акций</div>
-        `;
-        shopListEl.appendChild(summary);
+  document.getElementById('prestigeInfo').innerHTML = `
+    <div class="stat-row"><span>ДУШИ</span><b>${state.souls}</b></div>
+    <div class="stat-row"><span>МНОЖИТЕЛЬ</span><b>×${soulMult().toFixed(2)}</b></div>
+    <div class="stat-row"><span>REBIRTH ДАСТ</span><b>${calcSouls()} 🌟</b></div>
+    <div class="stat-row"><span>ВСЕГО ЗАРАБОТАНО</span><b>$${fmt(state.totalMoney)}</b></div>
+  `;
 
-        for (const st of STOCKS) {
-            const s = state.stocks[st.id];
-            const buyPrice = s.price;
-            const canBuy = state.score >= buyPrice;
+  document.getElementById('soulTree').innerHTML = `
+    <div class="stat-row"><span>+10% К ДЕНЬГАМ / ДУША</span><b>+${(state.souls*10)}%</b></div>
+    <div class="stat-row"><span>+10% К СИЛЕ / ДУША</span><b>+${(state.souls*10)}%</b></div>
+  `;
 
-            const item = document.createElement('div');
-            item.className = 'stock-panel';
+  document.getElementById('statsList').innerHTML = `
+    <div class="stat-row"><span>КЛИКОВ</span><b>${state.clickCount}</b></div>
+    <div class="stat-row"><span>КАМНЕЙ СЛОМАНО</span><b>${state.rockBreaks}</b></div>
+    <div class="stat-row"><span>КРИТОВ</span><b>${state.crits}</b></div>
+    <div class="stat-row"><span>МАКС. КОМБО</span><b>${state.maxCombo}</b></div>
+    <div class="stat-row"><span>КОНТРАКТОВ</span><b>${state.contractsDone}</b></div>
+    <div class="stat-row"><span>ЗАРАБОТАНО ВСЕГО</span><b>$${fmt(state.totalMoney)}</b></div>
+    <div class="stat-row"><span>ДОХОД/СЕК</span><b>${fmt(getWorkerRate()*getDropMult()*2*getMoneyMult())}</b></div>
+    <div class="stat-row"><span>ДУШ</span><b>${state.souls}</b></div>
+    <div class="stat-row"><span>REBIRTH</span><b>${state.prestigeCount}</b></div>
+  `;
 
-            const nameRow = document.createElement('div');
-            nameRow.className = 'stock-name';
-            nameRow.textContent = st.icon + ' ' + st.name;
+  updateShopStates();
+}
 
-            const priceRow = document.createElement('div');
-            priceRow.className = 'stock-price';
-            priceRow.textContent = formatNumber(s.price) + ' ⚡';
+// ==================== ИНИТ ====================
+document.getElementById('rock').addEventListener('click', hitRock);
+document.getElementById('sellAll').addEventListener('click', sellAll);
+document.getElementById('sellIngots').addEventListener('click', sellIngots);
+document.getElementById('rageBtn').addEventListener('click', activateRage);
+document.getElementById('rebirthBtn').addEventListener('click', doRebirth);
 
-            const ownedRow = document.createElement('div');
-            ownedRow.className = 'stock-owned';
-            const divPerSec = s.owned * s.price * st.dividend / 1000;
-            ownedRow.textContent = 'В наличии: ' + formatNumber(s.owned) +
-                                   ' · Дивиденд: +' + formatNumber(divPerSec) + '/сек';
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    const parent = tab.parentElement;
+    parent.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    const panel = tab.closest('.panel');
+    panel.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    panel.querySelector('#tab-'+target).classList.add('active');
+  });
+});
 
-            const actions = document.createElement('div');
-            actions.className = 'stock-actions';
+window.doBuyPickaxe = doBuyPickaxe;
+window.doBuyWorker = doBuyWorker;
+window.doBuyBuilding = doBuyBuilding;
+window.doBuyUpgrade = doBuyUpgrade;
+window.doChangeLoc = doChangeLoc;
+window.doContract = doContract;
+window.doBuyCrystal = doBuyCrystal;
 
-            const buyBtn = document.createElement('button');
-            buyBtn.className = 'buy-btn';
-            buyBtn.innerHTML = 'КУПИТЬ <span class="price">' + formatNumber(buyPrice) + '</span>';
-            buyBtn.disabled = !canBuy;
-            buyBtn.addEventListener('click', () => buyStock(st.id));
-
-            const sellBtn = document.createElement('button');
-            sellBtn.className = 'buy-btn';
-            sellBtn.innerHTML = 'ПРОДАТЬ <span class="price">' + formatNumber(Math.floor(buyPrice * 0.85)) + '</span>';
-            sellBtn.disabled = s.owned <= 0;
-            sellBtn.addEventListener('click', () => sellStock(st.id));
-
-            actions.append(buyBtn, sellBtn);
-            item.append(nameRow, priceRow, ownedRow, actions);
-            shopListEl.appendChild(item);
-        }
-    }
-
-    // ======================= ДЕЙСТВИЯ =======================
-    const clickBtn = document.getElementById('clickBtn');
-
-    function doClick(evt) {
-        const power = getClickPower();
-        state.score += power;
-        state.totalClicks += 1;
-        renderStats();
-        if (currentTab === 'click' || currentTab === 'factory') renderShop();
-        else renderShop(); // акции тоже обновим
-        spawnFloat(evt, power);
-        save();
-    }
-
-    function buyUpgrade(list, levelsKey, id) {
-        const up = list.find(u => u.id === id);
-        if (!up) return;
-        const level = getLevel(state[levelsKey], id);
-        const price = getPrice(up, level);
-        if (state.score < price) return;
-
-        state.score -= price;
-        state[levelsKey][id] = level + 1;
-        renderStats();
-        renderShop();
-        save();
-    }
-
-    function buyStock(id) {
-        const st = STOCKS.find(s => s.id === id);
-        const s = state.stocks[id];
-        if (!st || !s) return;
-        if (state.score < s.price) return;
-
-        state.score -= s.price;
-        s.owned += 1;
-        // покупка слегка двигает цену вверх
-        s.price = Math.max(1, Math.floor(s.price * (1 + st.volatility * 0.5)));
-        renderStats();
-        renderShop();
-        save();
-    }
-
-    function sellStock(id) {
-        const st = STOCKS.find(s => s.id === id);
-        const s = state.stocks[id];
-        if (!st || !s || s.owned <= 0) return;
-
-        const sellPrice = Math.floor(s.price * 0.85);
-        state.score += sellPrice;
-        s.owned -= 1;
-        // продажа слегка двигает цену вниз
-        s.price = Math.max(1, Math.floor(s.price * (1 - st.volatility * 0.5)));
-        renderStats();
-        renderShop();
-        save();
-    }
-
-    // ======================= ВСПЛЫВАЮЩИЙ ТЕКСТ =======================
-    function spawnFloat(evt, amount) {
-        const el = document.createElement('div');
-        el.className = 'float-plus';
-        el.textContent = '+' + formatNumber(amount);
-        let x, y;
-        if (evt && (evt.clientX || evt.clientY)) {
-            x = evt.clientX; y = evt.clientY;
-        } else {
-            const r = clickBtn.getBoundingClientRect();
-            x = r.left + r.width / 2; y = r.top + r.height / 2;
-        }
-        el.style.left = (x - 20) + 'px';
-        el.style.top  = (y - 20) + 'px';
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 800);
-    }
-
-    // ======================= ПАССИВНЫЙ ДОХОД =======================
-    let fractionBuffer = 0;
-
-    function passiveTick() {
-        const income = getPassiveIncome() + getDividendIncome();
-        if (income > 0) {
-            fractionBuffer += income;
-            const whole = Math.floor(fractionBuffer);
-            if (whole > 0) {
-                state.score += whole;
-                fractionBuffer -= whole;
-                renderStats();
-            }
-        }
-    }
-
-    // ======================= КОЛЕБАНИЕ АКЦИЙ =======================
-    function stockTick() {
-        let changed = false;
-        for (const st of STOCKS) {
-            const s = state.stocks[st.id];
-            if (!s) continue;
-            // случайное изменение цены в пределах волатильности, но не ниже 1
-            const delta = (Math.random() * 2 - 1) * st.volatility;
-            const newPrice = Math.max(1, Math.floor(s.price * (1 + delta)));
-            if (newPrice !== s.price) {
-                s.price = newPrice;
-                changed = true;
-            }
-        }
-        if (changed) {
-            if (currentTab === 'stock') renderShop();
-            // дивиденды меняются вместе с ценой — обновим статы
-            renderStats();
-        }
-    }
-
-    // ======================= СБРОС =======================
-    document.getElementById('resetBtn').addEventListener('click', () => {
-        if (!confirm('Сбросить ВЕСЬ прогресс? Это необратимо.')) return;
-        state = {
-            score: 0,
-            totalClicks: 0,
-            clickLevels: {},
-            factoryLevels: {},
-            stocks: {}
-        };
-        // инициализируем акции заново
-        for (const st of STOCKS) {
-            state.stocks[st.id] = { owned: 0, price: st.basePrice };
-        }
-        fractionBuffer = 0;
-        renderStats();
-        renderShop();
-        save();
-    });
-
-    // ======================= ИНИЦИАЛИЗАЦИЯ =======================
-    load();
-
-    // Если акций в state не было (старый сейв) — создаём
-    for (const st of STOCKS) {
-        if (!state.stocks[st.id]) {
-            state.stocks[st.id] = { owned: 0, price: st.basePrice };
-        }
-    }
-
-    spawnDrones();
-
-    buildInitialShop();  // просто первый рендер
-
-    function buildInitialShop() {
-        renderStats();
-        renderShop();
-    }
-
-    clickBtn.addEventListener('click', doClick);
-
-    // пассивка — 10 раз в секунду
-    setInterval(passiveTick, 100);
-
-    // акции колеблются раз в 2 секунды
-    setInterval(stockTick, 2000);
-
-    // автосохранение
-    setInterval(save, 5000);
-
-    window.addEventListener('beforeunload', save);
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) save();
-    });
-
-})();
+refreshContracts();
+log('СИСТЕМА v2.2 ЗАПУЩЕНА...');
+log('КЛИКАЙ БЫСТРО ДЛЯ КОМБО!');
+render();
+setInterval(tick, 100);
 </script>
 </body>
 </html>
