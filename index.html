@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🕹️ РЕТРО КЛИКЕР · ЭКОНОМИКА</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+        background: #0a0f0a;
+        font-family: 'VT323', monospace;
+        color: #b3ffb3;
+        overflow-x: hidden;
+        background-image: repeating-linear-gradient(0deg,
+            rgba(0,255,0,0.03) 0px, rgba(0,255,0,0.03) 2px,
+            transparent 2px, transparent 6px);
+        position: relative;
+        padding: 16px;
+    }
+
+    /* ===== ФОН С ДРОНАМИ ===== */
+    #droneLayer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+    }
+    .drone {
+        position: absolute;
+        font-size: 2rem;
+        opacity: 0.35;
+        filter: drop-shadow(0 0 8px #22ff22);
+        animation: droneMove linear infinite;
+        will-change: transform;
+        user-select: none;
+    }
+    .drone .beam {
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 0;
+        height: 0;
+        border-left: 10px solid transparent;
+        border-right: 10px solid transparent;
+        border-top: 34px solid rgba(80, 255, 80, 0.12);
+        transform: translateX(-50%);
+        filter: blur(1px);
+    }
+    @keyframes droneMove {
+        0%   { transform: translate(0, 0) rotate(0deg); }
+        25%  { transform: translate(30px, -14px) rotate(3deg); }
+        50%  { transform: translate(60px, 0) rotate(0deg); }
+        75%  { transform: translate(30px, 14px) rotate(-3deg); }
+        100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    /* ===== ОСНОВНОЙ КОНТЕЙНЕР ===== */
+    .wrap {
+        position: relative;
+        z-index: 1;
+        max-width: 1180px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        gap: 18px;
+    }
+    @media (max-width: 900px) {
+        .wrap { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+        background: rgba(20, 32, 20, 0.94);
+        border: 4px solid #7f9f7f;
+        border-radius: 12px;
+        box-shadow: 0 0 0 4px #0a0f0a, 0 0 0 8px #3a4a3a,
+                    inset 0 0 20px #000, 0 0 30px #00ff0033;
+        padding: 22px;
+        backdrop-filter: blur(2px);
+    }
+
+    h1 {
+        font-size: 2.2rem;
+        text-align: center;
+        letter-spacing: 5px;
+        color: #b3ffb3;
+        text-shadow: 3px 3px 0 #0a2a0a, 0 0 12px #00ff80;
+        font-weight: 400;
+        margin-bottom: 16px;
+    }
+
+    /* ===== ЛЕВАЯ: КЛИК ===== */
+    .counter {
+        background: #0f1a0f;
+        border: 3px solid #557755;
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 16px;
+        text-align: center;
+        box-shadow: inset 0 0 16px #000;
+    }
+    .counter-label { font-size: 1.4rem; color: #7fbf7f; letter-spacing: 4px; }
+    .counter-value {
+        font-size: 4.2rem; line-height: 1;
+        color: #d0ffb0;
+        text-shadow: 0 0 16px #44ff44, 3px 3px 0 #114411;
+        word-break: break-all;
+    }
+    .per-click { font-size: 1.5rem; color: #9fdf9f; letter-spacing: 2px; margin-top: 4px; }
+
+    .click-btn {
+        width: 100%;
+        font-family: 'VT323', monospace;
+        background: #2e4a2e;
+        border: 4px solid #9fbf9f;
+        color: #d0ffd0;
+        font-size: 2.5rem;
+        padding: 24px;
+        border-radius: 20px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 8px 0 #0a1f0a, 0 12px 18px #00000080, inset 0 -4px 0 #1a2e1a;
+        transition: all 0.06s linear;
+        text-shadow: 2px 2px 0 #0a1f0a;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        margin-bottom: 14px;
+    }
+    .click-btn:active {
+        transform: translateY(6px);
+        box-shadow: 0 2px 0 #0a1f0a, 0 6px 12px #00000080, inset 0 -2px 0 #1a2e1a;
+    }
+
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        font-size: 1.4rem;
+    }
+    .stat-box {
+        background: #0f1a0f;
+        border: 2px solid #3f5f3f;
+        border-radius: 8px;
+        padding: 8px;
+        text-align: center;
+        box-shadow: inset 0 0 10px #000;
+    }
+    .stat-box .lbl { color: #6d9f6d; font-size: 1.1rem; letter-spacing: 1px; }
+    .stat-box .val { color: #d0ffb0; font-size: 1.7rem; text-shadow: 0 0 8px #33ff33; }
+
+    /* ===== ПРАВАЯ: МАГАЗИН ===== */
+    .tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+    .tab {
+        flex: 1;
+        font-family: 'VT323', monospace;
+        background: #1a261a;
+        border: 2px solid #4f6f4f;
+        color: #9fcf9f;
+        font-size: 1.4rem;
+        padding: 8px 4px;
+        border-radius: 8px 8px 0 0;
+        cursor: pointer;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        transition: all 0.1s;
+    }
+    .tab.active {
+        background: #2e4a2e;
+        color: #e0ffe0;
+        border-color: #a0cfa0;
+        box-shadow: inset 0 0 10px #0f1a0f;
+    }
+
+    .shop-list { max-height: 520px; overflow-y: auto; padding-right: 4px; }
+    .shop-list::-webkit-scrollbar { width: 8px; }
+    .shop-list::-webkit-scrollbar-track { background: #0f1a0f; }
+    .shop-list::-webkit-scrollbar-thumb { background: #4f6f4f; border-radius: 4px; }
+
+    .shop-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #0f1a0f;
+        border: 3px solid #4f6f4f;
+        border-radius: 10px;
+        padding: 9px 11px;
+        margin-bottom: 9px;
+        box-shadow: inset 0 0 10px #000;
+    }
+    .shop-icon {
+        font-size: 2rem;
+        width: 40px;
+        text-align: center;
+        filter: drop-shadow(0 0 6px #22aa22);
+    }
+    .shop-info { flex: 1; min-width: 0; }
+    .shop-name {
+        font-size: 1.4rem; color: #d0ffd0; letter-spacing: 1px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .shop-desc { font-size: 1.15rem; color: #7faf7f; letter-spacing: 1px; }
+
+    .buy-btn {
+        font-family: 'VT323', monospace;
+        background: #2e412e;
+        border: 2px solid #a0bfa0;
+        color: #e0ffe0;
+        font-size: 1.3rem;
+        padding: 6px 10px;
+        border-radius: 30px;
+        cursor: pointer;
+        letter-spacing: 1px;
+        box-shadow: 0 4px 0 #0e1a0e, inset 0 -2px 0 #1a2e1a;
+        transition: all 0.06s linear;
+        white-space: nowrap;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .buy-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #0e1a0e;
+    }
+    .buy-btn:disabled {
+        opacity: 0.4;
+        pointer-events: none;
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 #0e1a0e;
+        filter: grayscale(0.6);
+    }
+    .buy-btn .price { color: #ffe066; text-shadow: 0 0 6px #ffaa00; }
+
+    /* акции: отдельная панель */
+    .stock-panel {
+        background: #0a120a;
+        border: 3px solid #4f6f4f;
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 10px;
+        box-shadow: inset 0 0 14px #000;
+    }
+    .stock-name { font-size: 1.5rem; color: #d0ffd0; letter-spacing: 2px; }
+    .stock-price { font-size: 1.8rem; color: #ffe066; text-shadow: 0 0 10px #ffaa00; }
+    .stock-trend.up { color: #66ff66; text-shadow: 0 0 8px #22ff22; }
+    .stock-trend.down { color: #ff6666; text-shadow: 0 0 8px #ff2222; }
+    .stock-owned { font-size: 1.2rem; color: #7faf7f; letter-spacing: 1px; }
+    .stock-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .stock-actions .buy-btn { flex: 1; font-size: 1.2rem; }
+
+    .reset-btn {
+        width: 100%;
+        margin-top: 12px;
+        font-family: 'VT323', monospace;
+        background: #3a1e1e;
+        border: 3px solid #bf7f7f;
+        color: #ffd0d0;
+        font-size: 1.4rem;
+        padding: 9px;
+        border-radius: 40px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 5px 0 #1a0e0e;
+        transition: all 0.06s linear;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .reset-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1a0e0e; }
+
+    .note {
+        text-align: center;
+        color: #6d8f6d;
+        font-size: 1.15rem;
+        letter-spacing: 2px;
+        margin-top: 14px;
+        text-transform: uppercase;
+    }
+
+    /* всплывающий текст */
+    .float-plus {
+        position: fixed;
+        pointer-events: none;
+        font-family: 'VT323', monospace;
+        font-size: 1.9rem;
+        color: #ffe066;
+        text-shadow: 0 0 10px #ffaa00, 2px 2px 0 #442200;
+        animation: floatUp 0.8s ease-out forwards;
+        z-index: 999;
+    }
+    @keyframes floatUp {
+        0%   { opacity: 1; transform: translateY(0) scale(1); }
+        100% { opacity: 0; transform: translateY(-70px) scale(1.4); }
+    }
+</style>
+</head>
+<body>
+
+<!-- ФОН: ДРОНЫ -->
+<div id="droneLayer"></div>
+
+<div class="wrap">
+
+    <!-- ЛЕВАЯ ЧАСТЬ: КЛИКЕР -->
+    <div class="panel">
+        <h1>🕹️ КЛИКЕР</h1>
+
+        <div class="counter">
+            <div class="counter-label">БАЛЛЫ</div>
+            <div class="counter-value" id="score">0</div>
+            <div class="per-click" id="perClick">+1 за клик</div>
+        </div>
+
+        <button class="click-btn" id="clickBtn">ЖМИ!</button>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="lbl">КЛИКОВ</div>
+                <div class="val" id="totalClicks">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="lbl">ПАССИВ/СЕК</div>
+                <div class="val" id="perSec">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="lbl">ДИВИДЕНДЫ/СЕК</div>
+                <div class="val" id="divPerSec">0</div>
+            </div>
+        </div>
+
+        <div class="note">ПРОГРЕСС СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ</div>
+    </div>
+
+    <!-- ПРАВАЯ ЧАСТЬ: МАГАЗИН -->
+    <div class="panel">
+        <div class="tabs">
+            <button class="tab active" data-tab="click">👆 КЛИК</button>
+            <button class="tab" data-tab="factory">🏭 ФАБРИКИ</button>
+            <button class="tab" data-tab="stock">📈 АКЦИИ</button>
+        </div>
+
+        <div class="shop-list" id="shopList"></div>
+
+        <button class="reset-btn" id="resetBtn">⟲ СБРОСИТЬ ВСЁ</button>
+    </div>
+
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ======================= КОНФИГ =======================
+    // Ветка "клик" — усиливает ручной клик
+    const CLICK_UPGRADES = [
+        { id: 'finger',  icon: '👆', name: 'Крепкий палец',       desc: '+1 к клику',    power: 1,  basePrice: 10,     growth: 1.15 },
+        { id: 'glove',   icon: '🧤', name: 'Боксёрская перчатка', desc: '+5 к клику',    power: 5,  basePrice: 250,    growth: 1.17 },
+        { id: 'robot',   icon: '🤖', name: 'Робо-рука',           desc: '+25 к клику',   power: 25, basePrice: 5000,   growth: 1.20 },
+        { id: 'neural',  icon: '🧠', name: 'Нейро-интерфейс',     desc: '+150 к клику',  power: 150,basePrice: 80000,  growth: 1.22 },
+        { id: 'godhand', icon: '✋', name: 'Рука бога',           desc: '+1000 к клику', power: 1000,basePrice: 1500000,growth: 1.25 }
+    ];
+
+    // Ветка "фабрики" — пассивный доход
+    const FACTORY_UPGRADES = [
+        { id: 'cursor',   icon: '🖱️', name: 'Авто-курсор',     desc: '+1/сек',      power: 1,   basePrice: 50,      growth: 1.18 },
+        { id: 'farm',     icon: '🌾', name: 'Ферма кликов',    desc: '+8/сек',      power: 8,   basePrice: 1200,    growth: 1.20 },
+        { id: 'factory',  icon: '🏗️', name: 'Мега-завод',      desc: '+50/сек',     power: 50,  basePrice: 15000,   growth: 1.22 },
+        { id: 'quantum',  icon: '⚛️', name: 'Квантовый чип',   desc: '+300/сек',    power: 300, basePrice: 120000,  growth: 1.25 },
+        { id: 'dyson',    icon: '☀️', name: 'Сфера Дайсона',   desc: '+2500/сек',   power: 2500,basePrice: 2000000, growth: 1.28 }
+    ];
+
+    // Ветка "акции" — каждая акция имеет свою цену, которая колеблется.
+    // Доход = кол-во акций * текущая цена * дивидендная ставка / 1000 (в секунду)
+    const STOCKS = [
+        { id: 'green',  icon: '🌱', name: 'GreenTech',    basePrice: 100,   dividend: 4,  volatility: 0.04 },
+        { id: 'moon',   icon: '🌙', name: 'LunarCorp',    basePrice: 500,   dividend: 7,  volatility: 0.06 },
+        { id: 'cyber',  icon: '🔷', name: 'Cyberdyne',    basePrice: 2500,  dividend: 10, volatility: 0.08 },
+        { id: 'orbit',  icon: '🛰️', name: 'OrbitalBank',  basePrice: 12000, dividend: 14, volatility: 0.10 },
+        { id: 'nova',   icon: '💫', name: 'NovaEnergy',   basePrice: 75000, dividend: 20, volatility: 0.12 }
+    ];
+
+    // ======================= СОСТОЯНИЕ =======================
+    let state = {
+        score: 0,
+        totalClicks: 0,
+        clickLevels: {},
+        factoryLevels: {},
+        stocks: {}          // id -> { owned, price }
+    };
+
+    const SAVE_KEY = 'retroClickerEconomy_v1';
+
+    // ======================= ЗАГРУЗКА / СОХРАНЕНИЕ =======================
+    function load() {
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return;
+            const data = JSON.parse(raw);
+
+            state.score = Number(data.score) || 0;
+            state.totalClicks = Number(data.totalClicks) || 0;
+            state.clickLevels = data.clickLevels || {};
+            state.factoryLevels = data.factoryLevels || {};
+            state.stocks = {};
+
+            // чистка неизвестных апгрейдов
+            for (const id in state.clickLevels) {
+                if (!CLICK_UPGRADES.find(u => u.id === id)) delete state.clickLevels[id];
+            }
+            for (const id in state.factoryLevels) {
+                if (!FACTORY_UPGRADES.find(u => u.id === id)) delete state.factoryLevels[id];
+            }
+
+            // акции: восстанавливаем цену, если нет — берём basePrice
+            const savedStocks = data.stocks || {};
+            for (const st of STOCKS) {
+                const saved = savedStocks[st.id];
+                state.stocks[st.id] = {
+                    owned: saved ? Number(saved.owned) || 0 : 0,
+                    price: saved ? Number(saved.price) || st.basePrice : st.basePrice
+                };
+            }
+        } catch (e) {
+            console.warn('load error', e);
+        }
+    }
+
+    function save() {
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        } catch (e) { /* ignore */ }
+    }
+
+    // ======================= ЭКОНОМИКА =======================
+    function getLevel(levels, id) { return levels[id] || 0; }
+
+    function getPrice(up, level) {
+        return Math.floor(up.basePrice * Math.pow(up.growth, level));
+    }
+
+    function getClickPower() {
+        let power = 1;
+        for (const up of CLICK_UPGRADES) {
+            power += up.power * getLevel(state.clickLevels, up.id);
+        }
+        return power;
+    }
+
+    function getPassiveIncome() {
+        let income = 0;
+        for (const up of FACTORY_UPGRADES) {
+            income += up.power * getLevel(state.factoryLevels, up.id);
+        }
+        return income;
+    }
+
+    // дивиденды в секунду от всех акций (округлённо в конце тика)
+    function getDividendIncome() {
+        let income = 0;
+        for (const st of STOCKS) {
+            const s = state.stocks[st.id];
+            if (!s) continue;
+            // 1000 — коэффициент баланса: акция за 100 с дивидендом 4 даёт 0.4/сек на штуку
+            income += s.owned * s.price * st.dividend / 1000;
+        }
+        return income;
+    }
+
+    // ======================= ДРОНЫ НА ФОНЕ =======================
+    function spawnDrones() {
+        const layer = document.getElementById('droneLayer');
+        const count = window.innerWidth < 700 ? 6 : 12;
+        const icons = ['🛸', '🚁', '🛰️', '🚀', '✈️', '🛩️'];
+        for (let i = 0; i < count; i++) {
+            const d = document.createElement('div');
+            d.className = 'drone';
+            d.textContent = icons[Math.floor(Math.random() * icons.length)];
+            const beam = document.createElement('div');
+            beam.className = 'beam';
+            d.appendChild(beam);
+
+            d.style.left = Math.random() * 100 + '%';
+            d.style.top = Math.random() * 100 + '%';
+            d.style.fontSize = (1.4 + Math.random() * 2) + 'rem';
+            d.style.animationDuration = (4 + Math.random() * 6) + 's';
+            d.style.animationDelay = (-Math.random() * 6) + 's';
+            d.style.opacity = (0.15 + Math.random() * 0.35).toFixed(2);
+
+            layer.appendChild(d);
+        }
+    }
+
+    // ======================= ОТРИСОВКА =======================
+    const scoreEl = document.getElementById('score');
+    const perClickEl = document.getElementById('perClick');
+    const totalClicksEl = document.getElementById('totalClicks');
+    const perSecEl = document.getElementById('perSec');
+    const divPerSecEl = document.getElementById('divPerSec');
+    const shopListEl = document.getElementById('shopList');
+
+    function formatNumber(n) {
+        n = Math.floor(n);
+        if (n < 1000) return String(n);
+        if (n < 1e6) return (n / 1000).toFixed(2) + 'K';
+        if (n < 1e9) return (n / 1e6).toFixed(2) + 'M';
+        if (n < 1e12) return (n / 1e9).toFixed(2) + 'B';
+        return n.toExponential(2);
+    }
+
+    function renderStats() {
+        scoreEl.textContent = formatNumber(state.score);
+        perClickEl.textContent = '+' + formatNumber(getClickPower()) + ' за клик';
+        totalClicksEl.textContent = formatNumber(state.totalClicks);
+        perSecEl.textContent = formatNumber(getPassiveIncome());
+        divPerSecEl.textContent = formatNumber(getDividendIncome());
+    }
+
+    // ===== ВКЛАДКИ =====
+    let currentTab = 'click';
+
+    const tabs = document.querySelectorAll('.tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentTab = tab.dataset.tab;
+            renderShop();
+        });
+    });
+
+    // ===== МАГАЗИН =====
+    function renderShop() {
+        shopListEl.innerHTML = '';
+
+        if (currentTab === 'click') {
+            renderUpgradeList(CLICK_UPGRADES, 'clickLevels', 'покупка');
+        } else if (currentTab === 'factory') {
+            renderUpgradeList(FACTORY_UPGRADES, 'factoryLevels', 'покупка');
+        } else if (currentTab === 'stock') {
+            renderStockList();
+        }
+    }
+
+    function renderUpgradeList(list, levelsKey, actionLabel) {
+        for (const up of list) {
+            const level = getLevel(state[levelsKey], up.id);
+            const price = getPrice(up, level);
+            const canAfford = state.score >= price;
+
+            const item = document.createElement('div');
+            item.className = 'shop-item';
+
+            const icon = document.createElement('div');
+            icon.className = 'shop-icon';
+            icon.textContent = up.icon;
+
+            const info = document.createElement('div');
+            info.className = 'shop-info';
+            const name = document.createElement('div');
+            name.className = 'shop-name';
+            name.textContent = up.name + (level > 0 ? ' ×' + level : '');
+            const desc = document.createElement('div');
+            desc.className = 'shop-desc';
+            desc.textContent = up.desc;
+            info.append(name, desc);
+
+            const btn = document.createElement('button');
+            btn.className = 'buy-btn';
+            btn.innerHTML = 'КУПИТЬ <span class="price">' + formatNumber(price) + '</span>';
+            btn.disabled = !canAfford;
+            btn.addEventListener('click', () => buyUpgrade(list, levelsKey, up.id));
+
+            item.append(icon, info, btn);
+            shopListEl.appendChild(item);
+        }
+    }
+
+    function renderStockList() {
+        // сводка по дивидендам
+        const summary = document.createElement('div');
+        summary.className = 'stock-panel';
+        summary.innerHTML = `
+            <div class="stock-name">📊 ПОРТФЕЛЬ</div>
+            <div class="stock-price">${formatNumber(getDividendIncome())} /сек</div>
+            <div class="stock-owned">Доход зависит от цены акций</div>
+        `;
+        shopListEl.appendChild(summary);
+
+        for (const st of STOCKS) {
+            const s = state.stocks[st.id];
+            const buyPrice = s.price;
+            const canBuy = state.score >= buyPrice;
+
+            const item = document.createElement('div');
+            item.className = 'stock-panel';
+
+            const nameRow = document.createElement('div');
+            nameRow.className = 'stock-name';
+            nameRow.textContent = st.icon + ' ' + st.name;
+
+            const priceRow = document.createElement('div');
+            priceRow.className = 'stock-price';
+            priceRow.textContent = formatNumber(s.price) + ' ⚡';
+
+            const ownedRow = document.createElement('div');
+            ownedRow.className = 'stock-owned';
+            const divPerSec = s.owned * s.price * st.dividend / 1000;
+            ownedRow.textContent = 'В наличии: ' + formatNumber(s.owned) +
+                                   ' · Дивиденд: +' + formatNumber(divPerSec) + '/сек';
+
+            const actions = document.createElement('div');
+            actions.className = 'stock-actions';
+
+            const buyBtn = document.createElement('button');
+            buyBtn.className = 'buy-btn';
+            buyBtn.innerHTML = 'КУПИТЬ <span class="price">' + formatNumber(buyPrice) + '</span>';
+            buyBtn.disabled = !canBuy;
+            buyBtn.addEventListener('click', () => buyStock(st.id));
+
+            const sellBtn = document.createElement('button');
+            sellBtn.className = 'buy-btn';
+            sellBtn.innerHTML = 'ПРОДАТЬ <span class="price">' + formatNumber(Math.floor(buyPrice * 0.85)) + '</span>';
+            sellBtn.disabled = s.owned <= 0;
+            sellBtn.addEventListener('click', () => sellStock(st.id));
+
+            actions.append(buyBtn, sellBtn);
+            item.append(nameRow, priceRow, ownedRow, actions);
+            shopListEl.appendChild(item);
+        }
+    }
+
+    // ======================= ДЕЙСТВИЯ =======================
+    const clickBtn = document.getElementById('clickBtn');
+
+    function doClick(evt) {
+        const power = getClickPower();
+        state.score += power;
+        state.totalClicks += 1;
+        renderStats();
+        if (currentTab === 'click' || currentTab === 'factory') renderShop();
+        else renderShop(); // акции тоже обновим
+        spawnFloat(evt, power);
+        save();
+    }
+
+    function buyUpgrade(list, levelsKey, id) {
+        const up = list.find(u => u.id === id);
+        if (!up) return;
+        const level = getLevel(state[levelsKey], id);
+        const price = getPrice(up, level);
+        if (state.score < price) return;
+
+        state.score -= price;
+        state[levelsKey][id] = level + 1;
+        renderStats();
+        renderShop();
+        save();
+    }
+
+    function buyStock(id) {
+        const st = STOCKS.find(s => s.id === id);
+        const s = state.stocks[id];
+        if (!st || !s) return;
+        if (state.score < s.price) return;
+
+        state.score -= s.price;
+        s.owned += 1;
+        // покупка слегка двигает цену вверх
+        s.price = Math.max(1, Math.floor(s.price * (1 + st.volatility * 0.5)));
+        renderStats();
+        renderShop();
+        save();
+    }
+
+    function sellStock(id) {
+        const st = STOCKS.find(s => s.id === id);
+        const s = state.stocks[id];
+        if (!st || !s || s.owned <= 0) return;
+
+        const sellPrice = Math.floor(s.price * 0.85);
+        state.score += sellPrice;
+        s.owned -= 1;
+        // продажа слегка двигает цену вниз
+        s.price = Math.max(1, Math.floor(s.price * (1 - st.volatility * 0.5)));
+        renderStats();
+        renderShop();
+        save();
+    }
+
+    // ======================= ВСПЛЫВАЮЩИЙ ТЕКСТ =======================
+    function spawnFloat(evt, amount) {
+        const el = document.createElement('div');
+        el.className = 'float-plus';
+        el.textContent = '+' + formatNumber(amount);
+        let x, y;
+        if (evt && (evt.clientX || evt.clientY)) {
+            x = evt.clientX; y = evt.clientY;
+        } else {
+            const r = clickBtn.getBoundingClientRect();
+            x = r.left + r.width / 2; y = r.top + r.height / 2;
+        }
+        el.style.left = (x - 20) + 'px';
+        el.style.top  = (y - 20) + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 800);
+    }
+
+    // ======================= ПАССИВНЫЙ ДОХОД =======================
+    let fractionBuffer = 0;
+
+    function passiveTick() {
+        const income = getPassiveIncome() + getDividendIncome();
+        if (income > 0) {
+            fractionBuffer += income;
+            const whole = Math.floor(fractionBuffer);
+            if (whole > 0) {
+                state.score += whole;
+                fractionBuffer -= whole;
+                renderStats();
+            }
+        }
+    }
+
+    // ======================= КОЛЕБАНИЕ АКЦИЙ =======================
+    function stockTick() {
+        let changed = false;
+        for (const st of STOCKS) {
+            const s = state.stocks[st.id];
+            if (!s) continue;
+            // случайное изменение цены в пределах волатильности, но не ниже 1
+            const delta = (Math.random() * 2 - 1) * st.volatility;
+            const newPrice = Math.max(1, Math.floor(s.price * (1 + delta)));
+            if (newPrice !== s.price) {
+                s.price = newPrice;
+                changed = true;
+            }
+        }
+        if (changed) {
+            if (currentTab === 'stock') renderShop();
+            // дивиденды меняются вместе с ценой — обновим статы
+            renderStats();
+        }
+    }
+
+    // ======================= СБРОС =======================
+    document.getElementById('resetBtn').addEventListener('click', () => {
+        if (!confirm('Сбросить ВЕСЬ прогресс? Это необратимо.')) return;
+        state = {
+            score: 0,
+            totalClicks: 0,
+            clickLevels: {},
+            factoryLevels: {},
+            stocks: {}
+        };
+        // инициализируем акции заново
+        for (const st of STOCKS) {
+            state.stocks[st.id] = { owned: 0, price: st.basePrice };
+        }
+        fractionBuffer = 0;
+        renderStats();
+        renderShop();
+        save();
+    });
+
+    // ======================= ИНИЦИАЛИЗАЦИЯ =======================
+    load();
+
+    // Если акций в state не было (старый сейв) — создаём
+    for (const st of STOCKS) {
+        if (!state.stocks[st.id]) {
+            state.stocks[st.id] = { owned: 0, price: st.basePrice };
+        }
+    }
+
+    spawnDrones();
+
+    buildInitialShop();  // просто первый рендер
+
+    function buildInitialShop() {
+        renderStats();
+        renderShop();
+    }
+
+    clickBtn.addEventListener('click', doClick);
+
+    // пассивка — 10 раз в секунду
+    setInterval(passiveTick, 100);
+
+    // акции колеблются раз в 2 секунды
+    setInterval(stockTick, 2000);
+
+    // автосохранение
+    setInterval(save, 5000);
+
+    window.addEventListener('beforeunload', save);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) save();
+    });
+
+})();
+</script>
+</body>
+</html>
